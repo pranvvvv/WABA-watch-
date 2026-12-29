@@ -17,13 +17,13 @@ export function ClientList({ rows, busy, onAck, onOpen }: Props) {
       : r.incident ? <Button label="View" {...go(`/incidents/${r.incident.id}`)} />
       : r.needsSetup ? <Button label="Finish setup" {...go(r.connectionId ? `/connect/${r.connectionId}` : `/connect/new?client=${r.id}`)} /> : null;
     return <li className={`client is-${r.status}`} key={r.id}>
-      <StatusTag status={r.status} />
+      <StatusTag status={r.status} live={r.status === "critical" && !!r.incident?.canAck} />
       <div className="who">
         {onOpen ? (r.incident ? <a href="#incident" onClick={(e) => { e.preventDefault(); onOpen(r); }}>{r.name}</a> : <strong>{r.name}</strong>) : <a href={`/clients/${r.id}`}>{r.name}</a>}
         <div className="quiet small num">{r.numbers}</div>
       </div>
       <div className="what">{r.incident && !onOpen ? <a href={`/incidents/${r.incident.id}`} style={{ textDecoration: "none" }}>{r.line}</a> : <span className={r.incident ? "" : "quiet"}>{r.line}</span>}
-        {r.sub && <div className="quiet small">{r.sub}</div>}</div>
+        {r.sub && <div key={r.sub.startsWith("Seen") ? "seen" : "sub"} className={`quiet small${r.sub.startsWith("Seen") ? " swap" : ""}`}>{r.sub}</div>}</div>
       <div className="act">{action}</div>
     </li>;
   })}</ul>;

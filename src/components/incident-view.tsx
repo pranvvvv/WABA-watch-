@@ -33,7 +33,7 @@ export function IncidentView({ i, tz, now, actions, back }: { i: View; tz: strin
     <div className="c7">
       {back}
       <div className="row-btns" style={{ marginTop: 20, gap: "4px 16px" }}>
-        <StatusTag status={done ? "healthy" : i.severity === "critical" ? "critical" : i.rule === 16 ? "unknown" : i.severity === "info" ? "setup" : "warning"} label={done ? "Resolved" : i.severity === "info" ? "For information" : i.rule === 16 ? "Unknown" : undefined} />
+        <StatusTag live={live && i.severity === "critical"} status={done ? "healthy" : i.severity === "critical" ? "critical" : i.rule === 16 ? "unknown" : i.severity === "info" ? "setup" : "warning"} label={done ? "Resolved" : i.severity === "info" ? "For information" : i.rule === 16 ? "Unknown" : undefined} />
         <span className="small quiet">{i.client.name} · <span className="num">{i.number}</span></span>
       </div>
       <h1>{i.summary}</h1>
@@ -67,7 +67,7 @@ export function IncidentView({ i, tz, now, actions, back }: { i: View; tz: strin
     </div>
     <aside className="c4 from9" aria-label="Timeline">
       <h2 style={{ marginBottom: 12 }}>Timeline</h2>
-      <ol className="timeline">{i.timeline.map((e, k) => <li key={k}><time className="num" dateTime={e.at}>{when(e.at, tz)}</time><span>{e.text}</span></li>)}</ol>
+      <ol className="timeline">{i.timeline.map((e, k) => <li key={k} style={{ ["--i" as string]: k }}><time className="num" dateTime={e.at}>{when(e.at, tz)}</time><span>{e.text}</span></li>)}</ol>
       <p className="quiet small" style={{ marginTop: 16 }}>Rule {i.rule}: {RULES[i.rule].name.toLowerCase()}</p>
     </aside>
   </div>;

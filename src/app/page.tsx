@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Button } from "@astryxdesign/core/Button";
 import { Figure } from "@/components/dish";
 import { Reveals } from "@/components/reveal";
+import { Story } from "@/components/story";
 import { HeroField } from "@/components/hero-field";
 import { Mark, StatusTag } from "@/components/status";
 import { RULES } from "@/lib/rules";
@@ -34,6 +35,7 @@ export default function Home() {
       </div></section>
       <section className="band"><div className="cols"><div className="grid" data-reveal=""><h2 className="c6">What it watches</h2><p className="lead c6" style={{ marginTop: 0 }}>Notices from Meta are passed on as they arrive. Everything else is checked every 10 minutes, and seen twice before anyone is woken.</p></div>
         <div className="watch grid">{WATCH.map((g) => <div key={g.title} className={g.span}><h3 className={`status s-${g.status}`}><Mark status={g.status} /><span>{g.title}</span></h3><p className="quiet small" style={{ marginTop: 4 }}>{g.note}</p><ul data-reveal="">{g.items.map((x) => <li key={x}>{x}</li>)}</ul></div>)}</div></div></section>
+      <section className="band"><div className="cols"><Story /></div></section>
       <section className="band"><div className="cols grid" style={{ alignItems: "center" }}><div className="c5" data-reveal=""><h2>It listens. It can&rsquo;t speak.</h2><p className="lead">Each client keeps a small monitor app in their own Meta portfolio, next to the live one. Their bot and messages carry on untouched.</p>
         <p className="lead">We refuse any access token that could send a message, and we never read or store message text or customers&rsquo; phone numbers.</p></div><div className="c5 from8"><Figure /></div></div></section>
       <section className="band"><div className="cols"><div className="grid" data-reveal=""><h2 className="c6">Planned prices</h2><p className="lead c6" style={{ marginTop: 0 }}>WABA Watch is in a private pilot, by invitation. These are the plans it will launch with.</p></div>
