@@ -191,3 +191,13 @@ main p a:not([class]), main li a:not([class]), main dd a:not([class]) { color: v
 .client.is-critical .what > :first-child { font-size: var(--t-md); letter-spacing: -0.015em; line-height: 1.25; display: inline-block; }
 .client.is-healthy { padding-block: 12px; }
 .facts .do-now dd { font-size: var(--t-md); line-height: 1.4; font-weight: 500; }
+
+/* Staggered reveal: on load in the hero, on scroll below it. */
+@keyframes rise { from { opacity: 0; transform: translateY(0.35em); } }
+.rise { animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.1, 1) both; animation-delay: calc(var(--i) * 55ms); }
+h1 .rise { display: inline-block; }
+[data-reveal="wait"] > * { opacity: 0; transform: translateY(18px); }
+[data-reveal="in"] > * { transition: opacity 0.6s, transform 0.6s cubic-bezier(0.2, 0.7, 0.1, 1); transition-delay: calc(var(--n, 0) * 70ms); }
+[data-reveal] > :nth-child(2) { --n: 1; } [data-reveal] > :nth-child(3) { --n: 2; } [data-reveal] > :nth-child(4) { --n: 3; }
+[data-reveal] > :nth-child(5) { --n: 4; } [data-reveal] > :nth-child(6) { --n: 5; } [data-reveal] > :nth-child(n + 7) { --n: 6; }
+@media print { [data-reveal] > * { opacity: 1 !important; transform: none !important; } }
