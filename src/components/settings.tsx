@@ -22,7 +22,7 @@ export function Channels({ channels, local }: { channels: Channel[]; local: bool
       <span className="row-btns"><Button size="sm" label="Send test" isLoading={busy === c.id} onClick={() => run(c.id, `/api/channels/${c.id}`, "POST", {}, (d) => setMsg({ status: "success", title: d.simulated ? "Test recorded" : "Test sent", text: d.simulated ? "Local mode doesn't send real messages." : `Check ${c.label}'s ${c.kind === "telegram" ? "Telegram" : "inbox"}.` }))} />
         <Button size="sm" variant="ghost" label="Remove" isLoading={busy === `x${c.id}`} onClick={() => run(`x${c.id}`, `/api/channels/${c.id}`, "DELETE")} /></span></li>)}</ul>
     <form className="form" style={{ marginTop: 28 }} onSubmit={(e) => { e.preventDefault(); setLink(null); run("add", "/api/channels", "POST", { kind, role, label, address }, (d) => { if (d.link) setLink(d.link); setLabel(""); setAddress(""); }); }}>
-      <h3 style={{ fontSize: 16 }}>Add a contact</h3>
+      <h3>Add a contact</h3>
       <Selector label="Send by" options={[{ value: "telegram", label: "Telegram" }, { value: "email", label: "Email" }]} value={kind} onChange={(v) => setKind(v ?? "telegram")} />
       <Selector label="Role" options={ROLES} value={role} onChange={(v) => setRole(v ?? "primary")} />
       {kind === "email" && <><TextInput label="Name" value={label} onChange={setLabel} isRequired /><TextInput label="Email" type="email" value={address} onChange={setAddress} isRequired /></>}

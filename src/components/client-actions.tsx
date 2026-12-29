@@ -16,7 +16,7 @@ export function ConfirmDelete({ label, title, body, path, to }: { label: string;
   const r = useRouter(); const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false); const [p, setP] = useState<Problem | null>(null);
   return <><Button label={label} variant="ghost" onClick={() => setOpen(true)} />
     <Dialog isOpen={open} onOpenChange={setOpen} padding={5} aria-label={title}><div className="stack">
-      <h2 style={{ fontSize: 20 }}>{title}</h2><p>{body}</p>{p && <Banner status="error" title={p.message} description={p.fix} />}
+      <h2>{title}</h2><p>{body}</p>{p && <Banner status="error" title={p.message} description={p.fix} />}
       <div className="row-btns"><Button label={label} variant="destructive" isLoading={busy} onClick={async () => { setBusy(true); const x = await api(path, "DELETE"); setBusy(false); if (x.problem) setP(x.problem); else { r.push(to); r.refresh(); } }} /><Button label="Keep it" onClick={() => setOpen(false)} /></div>
     </div></Dialog></>;
 }

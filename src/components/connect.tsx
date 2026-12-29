@@ -64,11 +64,11 @@ export function ConnectionPanel({ id, client, clientId, local, callback, verify,
       </ol>
       <div className="stack" style={{ marginTop: 20 }}><Err p={p} />
         <div className="row-btns">{n === 4 && <Button variant="primary" label="Go to client" href={`/clients/${clientId}`} />}<Button label="Run checks again" isLoading={busy === "verify"} onClick={() => run("verify", `/api/connections/${id}/verify`, "POST")} /></div></div>
-      {steps && <div style={{ marginTop: 28 }}><h2 style={{ fontSize: 18, marginBottom: 8 }}>What we checked</h2><Steps steps={steps} /></div>}
+      {steps && <div style={{ marginTop: 28 }}><h2 style={{ marginBottom: 8 }}>What we checked</h2><Steps steps={steps} /></div>}
     </section>
     <section id="token" className="stack" style={{ gap: 40, alignContent: "start" }}>
       <form className="form" onSubmit={async (e) => { e.preventDefault(); const x = await run("token", `/api/connections/${id}/token`, "PUT", { token }); if (x.data?.stored) setToken(""); }}>
-        <h2 style={{ fontSize: 18 }}>Replace token</h2><p>Generate a new token for the monitor system user in Meta and paste it here. History and settings stay.</p>
+        <h2>Replace token</h2><p>Generate a new token for the monitor system user in Meta and paste it here. History and settings stay.</p>
         <TextInput label="New token" type="password" value={token} onChange={setToken} autoComplete="off" isRequired /><div><Button type="submit" label="Replace token" isLoading={busy === "token"} /></div></form>
       <details><summary>Set the callback by hand</summary><div className="stack" style={{ marginTop: 12 }}><p className="quiet small">Only needed when the automatic step fails. Paste both into WhatsApp, Configuration in the monitor app.</p><CopyValue label="Callback URL" value={callback} /><CopyValue label="Verify token" value={verify} /></div></details>
     </section></div></>;

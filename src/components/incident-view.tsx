@@ -66,7 +66,7 @@ export function IncidentView({ i, tz, now, actions, back }: { i: View; tz: strin
       </div>}
     </div>
     <aside aria-label="Timeline">
-      <h2 style={{ fontSize: 18, marginBottom: 12 }}>Timeline</h2>
+      <h2 style={{ marginBottom: 12 }}>Timeline</h2>
       <ol className="timeline">{i.timeline.map((e, k) => <li key={k}><time className="num" dateTime={e.at}>{when(e.at, tz)}</time><span>{e.text}</span></li>)}</ol>
       <p className="quiet small" style={{ marginTop: 16 }}>Rule {i.rule}: {RULES[i.rule].name.toLowerCase()}</p>
     </aside>
