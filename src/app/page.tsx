@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Button } from "@astryxdesign/core/Button";
 import { Figure } from "@/components/dish";
+import { HeroField } from "@/components/hero-field";
 import { Mark, StatusTag } from "@/components/status";
 import { RULES } from "@/lib/rules";
 
@@ -20,7 +21,7 @@ export default function Home() {
   return <>
     <header className="bar"><div className="bar-in"><Link className="brand" href="/">WABA Watch</Link><div className="bar-end"><Button label="Sign in" variant="ghost" href="/sign-in" /></div></div></header>
     <main id="main">
-      <section className="hero"><div className="hero-in cols grid">
+      <section className="hero"><HeroField /><div className="hero-in cols grid">
         <h1>Know a client&rsquo;s WhatsApp number is in trouble before they do.</h1>
         <div className="hero-say c5">
           <p className="lead">For freelancers and small agencies running WhatsApp Cloud API numbers for clients. One clear alert, with the next step to take.</p>
