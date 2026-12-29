@@ -54,7 +54,7 @@ export function ConnectionPanel({ id, client, clientId, local, callback, verify,
   const n = Object.values(checks).filter(Boolean).length;
   const Row = ({ ok, title, children }: { ok: boolean; title: string; children?: React.ReactNode }) => <li><Tick state={ok ? "passed" : "waiting"} /><div><strong>{title}</strong>{!ok && children && <div className="stack" style={{ marginTop: 6, gap: 10 }}>{children}</div>}</div></li>;
   return <><div className="head" style={{ marginTop: 12 }}><h1>{n === 4 ? `${client} is connected` : `${client}: ${n} of 4 checks done`}</h1></div>
-    <div className="two"><section>
+    <div className="grid"><section className="c6">
       <ol className="steps" aria-live="polite">
         <Row ok={checks.token} title="Token valid"><p className="quiet small">Replace the token below.</p></Row>
         <Row ok={checks.health} title="Health read"><p className="quiet small">Choose Run checks again to see what Meta answered.</p></Row>
@@ -66,7 +66,7 @@ export function ConnectionPanel({ id, client, clientId, local, callback, verify,
         <div className="row-btns">{n === 4 && <Button variant="primary" label="Go to client" href={`/clients/${clientId}`} />}<Button label="Run checks again" isLoading={busy === "verify"} onClick={() => run("verify", `/api/connections/${id}/verify`, "POST")} /></div></div>
       {steps && <div style={{ marginTop: 28 }}><h2 style={{ marginBottom: 8 }}>What we checked</h2><Steps steps={steps} /></div>}
     </section>
-    <section id="token" className="stack" style={{ gap: 40, alignContent: "start" }}>
+    <section id="token" className="stack c5 from8" style={{ gap: 40, alignContent: "start" }}>
       <form className="form" onSubmit={async (e) => { e.preventDefault(); const x = await run("token", `/api/connections/${id}/token`, "PUT", { token }); if (x.data?.stored) setToken(""); }}>
         <h2>Replace token</h2><p>Generate a new token for the monitor system user in Meta and paste it here. History and settings stay.</p>
         <TextInput label="New token" type="password" value={token} onChange={setToken} autoComplete="off" isRequired /><div><Button type="submit" label="Replace token" isLoading={busy === "token"} /></div></form>

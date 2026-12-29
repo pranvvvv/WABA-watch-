@@ -10,5 +10,5 @@ export default async function Incidents() {
   const open = all.filter((i) => i.state !== "resolved"), past = all.filter((i) => i.state === "resolved");
   return <><Refresh /><div className="head"><h1>Incidents</h1></div>
     {open.length ? <IncidentItems items={open} tz={m.tz} showClient /> : <p className="quiet">Nothing is open right now.</p>}
-    {!!past.length && <section className="section"><h2>Resolved</h2><IncidentItems items={past} tz={m.tz} showClient /></section>}</>;
+    {!!past.length && <section className="section"><h2 style={{ marginBottom: 12 }}>Resolved</h2><IncidentItems items={past} tz={m.tz} showClient /></section>}</>;
 }

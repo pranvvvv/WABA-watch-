@@ -30,7 +30,7 @@ export default async function Client({ params }: { params: Promise<{ id: string 
     <a className="small" href="/clients">All clients</a>
     <div className="head" style={{ marginTop: 12 }}><h1>{d.client.name}</h1><p className="quiet small">{d.client.contact_name}, {d.client.contact_email}</p></div>
     {!d.connections.length && <div className="row-btns"><p>No number is connected for this client yet.</p><Button label="Connect a number" variant="primary" href={`/connect/new?client=${id}`} /></div>}
-    {!!d.numbers.length && <section className="section" style={{ marginTop: 24 }}><h2>Numbers</h2><div className="stack" style={{ gap: 32 }}>{d.numbers.map((n) => {
+    {!!d.numbers.length && <section className="section section-first grid"><h2 className="c3">Numbers</h2><div className="stack c8 from5" style={{ gap: 32 }}>{d.numbers.map((n) => {
       const sent = n.traffic.reduce((a: number, t: any) => a + t.sent, 0), del = n.traffic.reduce((a: number, t: any) => a + t.delivered, 0);
       return <div key={n.id}>
         <div className="row-btns" style={{ gap: "4px 20px", marginBottom: 12 }}><StatusTag status={n.status as Status} /><strong className="num">{n.display_number}</strong>
@@ -39,9 +39,9 @@ export default async function Client({ params }: { params: Promise<{ id: string 
           <tbody><tr className="num"><td>{QUALITY[n.quality] ?? "Not rated yet"}</td><td>{limitLabel(n.messaging_limit)}</td><td>{sent.toLocaleString("en-GB")}</td><td>{sent ? `${Math.round((del / sent) * 100)}%` : "No data"}</td></tr></tbody></table></div>
         {sent > 0 && <div style={{ marginTop: 16 }}><p className="quiet small">Messages sent per day</p><Spark days={n.traffic} /></div>}
       </div>; })}</div></section>}
-    {!!d.templates.length && <section className="section"><h2>Templates</h2><p className="quiet small" style={{ marginBottom: 8 }}>If an important template stops, the alert is critical instead of a warning.</p>
-      <div className="scroll"><table><thead><tr><th>Name</th><th>Category</th><th>Status</th><th>Important</th></tr></thead><tbody>{d.templates.map((t) => <tr key={t.id}><td><code>{t.name}</code></td><td>{t.category ? t.category[0] + t.category.slice(1).toLowerCase() : "Unknown"}</td><td>{TPL[t.status] ?? t.status}</td><td><Important id={t.id} name={t.name} value={t.important} /></td></tr>)}</tbody></table></div></section>}
-    <section className="section"><h2>History</h2>{incidents.length ? <IncidentItems items={incidents} tz={m.tz} /> : <p className="quiet">No problems recorded.</p>}</section>
-    <section className="section"><h2>Connection</h2>{d.connections.map((c) => <p key={c.id} className="row-btns" style={{ marginBottom: 12 }}><span>WhatsApp account <code>{c.waba_id}</code></span><Button label="Manage connection" href={`/connect/${c.id}`} /></p>)}
-      <DeleteClient id={id} name={d.client.name} /></section></>;
+    {!!d.templates.length && <section className="section grid"><div className="c3"><h2>Templates</h2><p className="quiet small lede">If an important template stops, the alert is critical instead of a warning.</p></div>
+      <div className="scroll c8 from5"><table><thead><tr><th>Name</th><th>Category</th><th>Status</th><th>Important</th></tr></thead><tbody>{d.templates.map((t) => <tr key={t.id}><td><code>{t.name}</code></td><td>{t.category ? t.category[0] + t.category.slice(1).toLowerCase() : "Unknown"}</td><td>{TPL[t.status] ?? t.status}</td><td><Important id={t.id} name={t.name} value={t.important} /></td></tr>)}</tbody></table></div></section>}
+    <section className="section grid"><h2 className="c3">History</h2><div className="c8 from5">{incidents.length ? <IncidentItems items={incidents} tz={m.tz} /> : <p className="quiet">No problems recorded.</p>}</div></section>
+    <section className="section grid"><h2 className="c3">Connection</h2><div className="c8 from5">{d.connections.map((c) => <p key={c.id} className="row-btns" style={{ marginBottom: 12 }}><span>WhatsApp account <code>{c.waba_id}</code></span><Button label="Manage connection" href={`/connect/${c.id}`} /></p>)}
+      <DeleteClient id={id} name={d.client.name} /></div></section></>;
 }

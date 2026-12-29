@@ -39,9 +39,18 @@ a { text-underline-offset: 3px; }
 .skip:focus { left: 16px; top: 12px; z-index: 10; background: var(--color-background-surface); padding: 8px 12px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
+/* 12-column grid. Children say how many columns they take from 900px up; below that they stack. */
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 40px; }
+.grid > * { grid-column: 1 / -1; min-width: 0; }
+@media (min-width: 900px) {
+  .c3 { grid-column: span 3 !important; } .c4 { grid-column: span 4 !important; } .c5 { grid-column: span 5 !important; }
+  .c6 { grid-column: span 6 !important; } .c7 { grid-column: span 7 !important; } .c8 { grid-column: span 8 !important; }
+  .from5 { grid-column-start: 5 !important; } .from8 { grid-column-start: 8 !important; } .from9 { grid-column-start: 9 !important; }
+}
+
 /* Shell */
 .bar { border-bottom: 1px solid var(--line); }
-.bar-in, .wrap { max-width: 1040px; margin-inline: auto; padding-inline: 20px; }
+.bar-in, .wrap { max-width: 1248px; margin-inline: auto; padding-inline: 24px; }
 .bar-in { display: flex; align-items: center; gap: 4px 28px; min-height: 60px; flex-wrap: wrap; }
 .brand { font-weight: 700; text-decoration: none; white-space: nowrap; }
 .nav { display: flex; gap: 4px; order: 3; width: 100%; margin-inline: -10px; overflow-x: auto; }
@@ -61,8 +70,9 @@ a { text-underline-offset: 3px; }
 @media (min-width: 720px) { .nav { order: 0; width: auto; margin: 0; } }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 24px; flex-wrap: wrap; margin-bottom: 20px; }
 .stack { display: grid; gap: 16px; }
-.section { margin-top: 44px; }
-.section > h2 { margin-bottom: 12px; }
+.section { margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--line); row-gap: 16px; }
+.section .list, .section .scroll table { border-top: 0; }
+.section-first { margin-top: 0; }
 .row-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
 /* Status */
@@ -81,17 +91,15 @@ a { text-underline-offset: 3px; }
 .client .what { grid-column: 1 / -1; }
 .client .act { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 @media (min-width: 720px) {
-  .client { grid-template-columns: 112px 220px 1fr auto; align-items: center; gap: 24px; }
-  .client .status, .client .who, .client .what, .client .act { grid-column: auto; grid-row: auto; }
-  .client .act { min-width: 128px; display: flex; justify-content: flex-end; }
+  .client { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; gap: 24px; }
+  .client .status { grid-column: span 2; } .client .who { grid-column: span 3; } .client .what { grid-column: span 5; }
+  .client .act { grid-column: span 2; grid-row: auto; display: flex; justify-content: flex-end; }
 }
 .item { display: grid; gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid var(--line); }
 @media (min-width: 720px) { .item { grid-template-columns: 112px 1fr auto; align-items: baseline; } }
 .item a { text-decoration: none; font-weight: 600; } .item a:hover { text-decoration: underline; }
 
 /* Incident */
-.incident { display: grid; gap: 40px; }
-@media (min-width: 900px) { .incident { grid-template-columns: minmax(0, 1fr) 340px; gap: 64px; } }
 .incident h1 { font-size: var(--t-2xl); letter-spacing: -0.025em; line-height: 1.1; margin: 12px 0 0; max-width: 20ch; }
 .facts { margin-top: 24px; display: grid; gap: 20px; max-width: 60ch; }
 .facts dt { font-size: var(--t-sm); color: var(--quiet); }
@@ -99,7 +107,7 @@ a { text-underline-offset: 3px; }
 .do { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px; }
 .metaerr { font-family: var(--font-family-code); font-size: var(--t-xs); color: var(--quiet); margin-top: 20px; overflow-wrap: anywhere; }
 @media (max-width: 719px) {
-  .thumb { position: sticky; bottom: 0; margin-inline: -20px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: var(--color-background-surface); border-top: 1px solid var(--line); z-index: 2; }
+  .thumb { position: sticky; bottom: 0; margin-inline: -24px; padding: 12px 24px calc(12px + env(safe-area-inset-bottom)); background: var(--color-background-surface); border-top: 1px solid var(--line); z-index: 2; }
   .thumb > * { width: 100%; }
 }
 .timeline { list-style: none; padding: 0; font-size: var(--t-sm); }
@@ -115,8 +123,6 @@ a { text-underline-offset: 3px; }
 .fix { margin-top: 6px; white-space: pre-line; overflow-wrap: anywhere; }
 .guide { list-style: decimal; padding-left: 22px; display: grid; gap: 14px; max-width: 62ch; }
 .guide li::marker { font-weight: 600; }
-.two { display: grid; gap: 48px; }
-@media (min-width: 900px) { .two { grid-template-columns: 1fr 1fr; gap: 64px; } }
 code, .code { font-family: var(--font-family-code); font-size: 0.875em; overflow-wrap: anywhere; }
 .scroll { overflow-x: auto; }
 table { border-collapse: collapse; width: 100%; font-size: var(--t-base); }
@@ -145,3 +151,4 @@ th { font-size: var(--t-sm); font-weight: 500; color: var(--quiet); }
 /* Touch screens get larger buttons, so the phone header uses a shorter label. */
 .narrow { display: none; }
 @media (max-width: 719px) { .wide { display: none; } .narrow { display: block; } }
+.lede { margin-top: 6px; max-width: 44ch; }

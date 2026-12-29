@@ -29,8 +29,8 @@ export function IncidentView({ i, tz, now, actions, back }: { i: View; tz: strin
   useEffect(() => { if (location.hash === "#client-note") draft(); /* Alerts link straight to the draft. */ }, []);
   useEffect(() => { if (note !== null) noteRef.current?.scrollIntoView({ block: "nearest" }); }, [note !== null]);
 
-  return <div className="incident">
-    <div>
+  return <div className="incident grid">
+    <div className="c7">
       {back}
       <div className="row-btns" style={{ marginTop: 20, gap: "4px 16px" }}>
         <StatusTag status={done ? "healthy" : i.severity === "critical" ? "critical" : i.rule === 16 ? "unknown" : i.severity === "info" ? "setup" : "warning"} label={done ? "Resolved" : i.severity === "info" ? "For information" : i.rule === 16 ? "Unknown" : undefined} />
@@ -65,7 +65,7 @@ export function IncidentView({ i, tz, now, actions, back }: { i: View; tz: strin
           <Button label="Close" variant="ghost" onClick={() => setNote(null)} /></div>
       </div>}
     </div>
-    <aside aria-label="Timeline">
+    <aside className="c4 from9" aria-label="Timeline">
       <h2 style={{ marginBottom: 12 }}>Timeline</h2>
       <ol className="timeline">{i.timeline.map((e, k) => <li key={k}><time className="num" dateTime={e.at}>{when(e.at, tz)}</time><span>{e.text}</span></li>)}</ol>
       <p className="quiet small" style={{ marginTop: 16 }}>Rule {i.rule}: {RULES[i.rule].name.toLowerCase()}</p>
