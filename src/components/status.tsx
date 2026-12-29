@@ -1,24 +1,24 @@
 import { STATUS_LABEL, type Status } from "@/lib/status";
 
-/** Each state has its own shape as well as its own word, so colour is never the only clue. */
-export function Mark({ status, size = 16 }: { status: Status; size?: number }) {
+/** Each state has its own shape and its own sign as well as its own word, so colour is never the only clue. */
+export function Mark({ status, size = 18 }: { status: Status; size?: number }) {
+  const sign = { stroke: "#fff", strokeWidth: 2.2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, fill: "none" };
   const p = {
-    critical: <path d="M8 1 15.5 15H.5z" fill="currentColor" />,
-    warning: <path d="M8 .5 15.5 8 8 15.5.5 8z" fill="currentColor" />,
-    unknown: <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2.6 2.5" />,
-    setup: <rect x="1.75" y="1.75" width="12.5" height="12.5" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />,
-    healthy: <circle cx="8" cy="8" r="7" fill="currentColor" />,
+    critical: <><path d="M7.30 1.500h9.400l5.80 5.800v9.400l-5.80 5.800H7.300l-5.80-5.800V7.300z" fill="currentColor" strokeLinejoin="round" stroke="currentColor" strokeWidth="1" /><path d="M12 6.800v6M12 16.900v.1" {...sign} /></>,
+    warning: <><path d="M12 2.80 22.20 20.500H1.800z" fill="currentColor" stroke="currentColor" strokeWidth="2.40" strokeLinejoin="round" /><path d="M12 9v5M12 17.600v.1" {...sign} /></>,
+    unknown: <><circle cx="12" cy="12" r="11" fill="currentColor" /><path d="M9.20 9.400c.2-1.70 1.30-2.60 2.90-2.60 1.70 0 2.90 1 2.90 2.50 0 2-2.90 2.20-2.90 4.300M12.10 17.200v.1" {...sign} /></>,
+    setup: <><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3.50 3.35" /></>,
+    healthy: <><circle cx="12" cy="12" r="11" fill="currentColor" /><path d="m7.30 12.40 3.20 3.20 6.20-6.90" {...sign} /></>,
   }[status];
-  return <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true">{p}</svg>;
+  return <svg className={`mark s-${status}`} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">{p}</svg>;
 }
-/** `live` adds a slow ring: it is still waiting for someone to answer. */
+/** `live` adds a slow pulse: it is still waiting for someone to answer. */
 export function StatusTag({ status, label, live }: { status: Status; label?: string; live?: boolean }) {
-  return <p key={status} className={`status s-${status}${live ? " is-live" : ""}`}><Mark status={status} /><span>{label ?? STATUS_LABEL[status]}</span></p>;
+  return <p key={status} className={`status${live ? " is-live" : ""}`}><Mark status={status} /><span>{label ?? STATUS_LABEL[status]}</span></p>;
 }
 export function Tick({ state }: { state: "passed" | "failed" | "waiting" }) {
-  return <svg width="20" height="20" viewBox="0 0 20 20" role="img" aria-label={{ passed: "Passed", failed: "Failed", waiting: "Waiting" }[state]}
-    style={{ color: { passed: "var(--healthy)", failed: "var(--critical)", waiting: "var(--unknown)" }[state] }}>
-    {state === "waiting" ? <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" />
-      : <><circle cx="10" cy="10" r="9" fill="currentColor" /><path d={state === "passed" ? "m6 10.3 2.7 2.7L14 7.5" : "m7 7 6 6m0-6-6 6"} stroke="var(--color-background-surface)" strokeWidth="2" fill="none" strokeLinecap="round" pathLength={1} className="draw" /></>}
+  return <svg className={`mark s-${{ passed: "healthy", failed: "critical", waiting: "setup" }[state]}`} width="22" height="22" viewBox="0 0 24 24" role="img" aria-label={{ passed: "Passed", failed: "Failed", waiting: "Waiting" }[state]}>
+    {state === "waiting" ? <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3.50 3.35" />
+      : <><circle cx="12" cy="12" r="11" fill="currentColor" /><path d={state === "passed" ? "m7.30 12.40 3.20 3.20 6.20-6.90" : "m8.50 8.50 7 7m0-7-7 7"} stroke="#fff" strokeWidth="2.20" fill="none" strokeLinecap="round" strokeLinejoin="round" pathLength={1} className="draw" /></>}
   </svg>;
 }

@@ -10,7 +10,7 @@ const P = {
   gauge: "M4 17a8.5 8.5 0 1 1 16 0M12 15l4-5",
   drop: "M3 6l6 6 4-4 8 9M21 11v6h-6",
   pause: "M8 5v14M16 5v14",
-  key: "M14.5 9.5a4.5 4.5 0 1 0-4.200 4.5L12 15.700h2.5v2.5H17V21h4v-3.5l-6.700-6.700c.1-.4.2-.8.2-1.300zM8.5 8h.01",
+  key: "M14.5 9.5a4.5 4.5 0 1 0-4.2 4.5L12 15.7h2.5v2.5H17V21h4v-3.5l-6.7-6.7c.1-.4.2-.8.2-1.3zM8.5 8h.01",
   plug: "M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4",
   clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2",
   eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z",
@@ -21,6 +21,16 @@ const P = {
   sign: "M3 17c3-7 5-10 6.5-9S7 17 9.5 16s3-5 4.5-5 0 4 2 4 2.5-1.5 5-1.5M3 21h18",
   app: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13.5v6M13.5 16.5h6",
   arrow: "M5 12h14M13 6l6 6-6 6",
+  chevron: "M9 5l7 7-7 7",
+  more: "M6 12h.01M12 12h.01M18 12h.01",
+  people: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.5-3.8 3-5.5 6.5-5.5s6 1.7 6.5 5.5M16 4.4a3.3 3.3 0 0 1 0 6.2M18 15c2 .7 3.2 2.3 3.5 5",
+  bell: "M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4",
+  gear: "M4 7h9M17 7h3M15 4.8v4.4M4 17h3M11 17h9M9 14.8v4.4",
+  play: "M8 5l11 7-11 7z",
+  minus: "M6 12h12",
+  plus: "M12 5v14M5 12h14",
+  exit: "M14 4h5v16h-5M4 12h10M10 8l4 4-4 4",
+  replay: "M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5",
 } as const;
 export type IconName = keyof typeof P;
-export const Icon = ({ name, size = 20 }: { name: IconName; size?: number }) => <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[name]} /></svg>;
+export const Icon = ({ name, size = 20 }: { name: IconName; size?: number }) => <svg className={`icon i-${name}`} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={P[name]} /></svg>;

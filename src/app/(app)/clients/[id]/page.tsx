@@ -1,9 +1,9 @@
 import { Fragment } from "react";
 import { notFound } from "next/navigation";
-import { Button } from "@astryxdesign/core/Button";
+import { Button } from "@/components/button";
 import { Refresh } from "@/components/live";
 import { DeleteClient, Important } from "@/components/client-actions";
-import { Avatar } from "@/components/brand";
+import { Icon } from "@/components/icon";
 import { StatusTag } from "@/components/status";
 import { IncidentItems } from "@/components/incident-items";
 import { getClient, listIncidents } from "@/lib/server/queries";
@@ -29,12 +29,12 @@ export default async function Client({ params }: { params: Promise<{ id: string 
   if (!d) notFound();
   const now = new Date();
   return <><Refresh />
-    <a className="small" href="/clients">All clients</a>
-    <div className="head who-head"><Avatar name={d.client.name} /><div><h1>{d.client.name}</h1><p className="quiet small">{d.client.contact_name}, {d.client.contact_email}</p></div></div>
+    <a className="back" href="/clients"><Icon name="chevron" size={16} />Clients</a>
+    <div className="head"><h1>{d.client.name}</h1><p>{d.client.contact_name}, {d.client.contact_email}</p></div>
     {!d.connections.length && <div className="row-btns"><p>No number is connected for this client yet.</p><Button label="Connect a number" variant="primary" href={`/connect/new?client=${id}`} /></div>}
-    {!!d.numbers.length && <section className="section section-first grid"><h2 className="c3">Numbers</h2><div className="stack c8 from5" style={{ gap: 32 }}>{d.numbers.map((n) => {
+    {!!d.numbers.length && <section className="section section-first grid"><h2 className="c3">Numbers</h2><div className="stack c8 from5" style={{ gap: 16 }}>{d.numbers.map((n) => {
       const sent = n.traffic.reduce((a: number, t: any) => a + t.sent, 0), del = n.traffic.reduce((a: number, t: any) => a + t.delivered, 0);
-      return <div key={n.id}>
+      return <div key={n.id} className="panel">
         <div className="row-btns" style={{ gap: "4px 20px", marginBottom: 12 }}><StatusTag status={n.status as Status} /><strong className="num">{n.display_number}</strong>
           <span className="quiet small">{n.last_check_ok_at ? `Last good check ${ago(n.last_check_ok_at, now)}` : "Not checked yet"}</span></div>
         <div className="scroll"><table><thead><tr><th>Quality</th><th>Daily limit</th><th>Sent, 14 days</th><th>Delivered</th></tr></thead>
@@ -42,8 +42,8 @@ export default async function Client({ params }: { params: Promise<{ id: string 
         {sent > 0 && <div style={{ marginTop: 16 }}><p className="quiet small">Messages sent per day</p><Spark days={n.traffic} /></div>}
       </div>; })}</div></section>}
     {!!d.templates.length && <section className="section grid"><div className="c3"><h2>Templates</h2><p className="quiet small lede">If an important template stops, the alert is critical instead of a warning.</p></div>
-      <div className="scroll c8 from5"><table><thead><tr><th>Name</th><th className="wide-cell">Category</th><th>Status</th><th>Important</th></tr></thead><tbody>{d.templates.map((t) => <tr key={t.id}><td><code>{t.name.split("_").map((w: string, i: number) => <Fragment key={i}>{i > 0 && <>_<wbr /></>}{w}</Fragment>)}</code></td><td className="wide-cell">{t.category ? t.category[0] + t.category.slice(1).toLowerCase() : "Unknown"}</td><td>{TPL[t.status] ?? t.status}</td><td><Important id={t.id} name={t.name} value={t.important} /></td></tr>)}</tbody></table></div></section>}
-    <section className="section grid"><h2 className="c3">History</h2><div className="c8 from5">{incidents.length ? <IncidentItems items={incidents} tz={m.tz} /> : <p className="quiet">No problems recorded.</p>}</div></section>
-    <section className="section grid"><h2 className="c3">Connection</h2><div className="c8 from5">{d.connections.map((c) => <p key={c.id} className="row-btns" style={{ marginBottom: 12 }}><span>WhatsApp account <code>{c.waba_id}</code></span><Button label="Manage connection" href={`/connect/${c.id}`} /></p>)}
-      <DeleteClient id={id} name={d.client.name} /></div></section></>;
+      <div className="scroll c8 from5 inset"><table><thead><tr><th>Name</th><th className="wide-cell">Category</th><th>Status</th><th>Important</th></tr></thead><tbody>{d.templates.map((t) => <tr key={t.id}><td><code>{t.name.split("_").map((w: string, i: number) => <Fragment key={i}>{i > 0 && <>_<wbr /></>}{w}</Fragment>)}</code></td><td className="wide-cell">{t.category ? t.category[0] + t.category.slice(1).toLowerCase() : "Unknown"}</td><td>{TPL[t.status] ?? t.status}</td><td><Important id={t.id} name={t.name} value={t.important} /></td></tr>)}</tbody></table></div></section>}
+    <section className="section grid"><h2 className="c3">History</h2><div className="c8 from5">{incidents.length ? <IncidentItems items={incidents} tz={m.tz} /> : <p className="panel quiet">No problems recorded.</p>}</div></section>
+    <section className="section grid"><h2 className="c3">Connection</h2><div className="c8 from5"><ul className="inset">{d.connections.map((c) => <li key={c.id} className="row"><span>WhatsApp account <code>{c.waba_id}</code></span><Button label="Manage connection" href={`/connect/${c.id}`} /></li>)}
+      <li className="row"><span>Stop monitoring and erase everything</span><DeleteClient id={id} name={d.client.name} /></li></ul></div></section></>;
 }

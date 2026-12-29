@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Banner } from "@astryxdesign/core/Banner";
 import { api, type Problem } from "@/lib/client-api";
 import type { ClientRow, IncidentView as View } from "@/lib/server/queries";
+import { Icon } from "./icon";
 import { ClientList } from "./client-list";
 import { IncidentView } from "./incident-view";
 
@@ -26,5 +27,5 @@ export function LiveClients({ rows }: { rows: ClientRow[] }) {
 export function LiveIncident({ i, tz, now }: { i: View; tz: string; now: string }) {
   const r = useRouter();
   const go = (path: string, body?: unknown) => async () => { const x = await api(`/api/incidents/${i.id}/${path}`, "POST", body ?? {}); r.refresh(); return x.problem; };
-  return <IncidentView i={i} tz={tz} now={now} back={<a className="small" href="/clients">All clients</a>} actions={{ ack: go("acknowledge"), notReal: go("not-real"), knownFirst: (yes) => go("known-first", { yes })() }} />;
+  return <IncidentView i={i} tz={tz} now={now} back={<a className="back" href="/clients"><Icon name="chevron" size={16} />Clients</a>} actions={{ ack: go("acknowledge"), notReal: go("not-real"), knownFirst: (yes) => go("known-first", { yes })() }} />;
 }

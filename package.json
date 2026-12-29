@@ -19,7 +19,6 @@
     "@astryxdesign/core": "0.7.36",
     "@astryxdesign/theme-neutral": "0.7.36",
     "@electric-sql/pglite": "0.6.4",
-    "@lucasmarkes/hairline": "0.5.1",
     "@stylexjs/stylex": "0.19.2",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.121.0",

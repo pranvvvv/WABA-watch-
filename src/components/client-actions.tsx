@@ -1,9 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@astryxdesign/core/Button";
+import { Button } from "@/components/button";
 import { Switch } from "@astryxdesign/core/Switch";
-import { Dialog } from "@astryxdesign/core/Dialog";
+import { Sheet } from "./sheet";
 import { Banner } from "@astryxdesign/core/Banner";
 import { api, type Problem } from "@/lib/client-api";
 
@@ -14,11 +14,11 @@ export function Important({ id, name, value }: { id: string; name: string; value
 /** A delete button that says what goes and asks once. */
 export function ConfirmDelete({ label, title, body, path, to }: { label: string; title: string; body: string; path: string; to: string }) {
   const r = useRouter(); const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false); const [p, setP] = useState<Problem | null>(null);
-  return <><Button label={label} variant="ghost" onClick={() => setOpen(true)} />
-    <Dialog isOpen={open} onOpenChange={setOpen} padding={5} aria-label={title}><div className="stack">
+  return <><Button label={label} variant="destructive" onClick={() => setOpen(true)} />
+    <Sheet open={open} onClose={() => setOpen(false)} label={title} size="alert"><div className="alert">
       <h2>{title}</h2><p>{body}</p>{p && <Banner status="error" title={p.message} description={p.fix} />}
-      <div className="row-btns"><Button label={label} variant="destructive" isLoading={busy} onClick={async () => { setBusy(true); const x = await api(path, "DELETE"); setBusy(false); if (x.problem) setP(x.problem); else { r.push(to); r.refresh(); } }} /><Button label="Keep it" onClick={() => setOpen(false)} /></div>
-    </div></Dialog></>;
+      <div className="alert-btns"><Button label={label} variant="destructive" isLoading={busy} onClick={async () => { setBusy(true); const x = await api(path, "DELETE"); setBusy(false); if (x.problem) setP(x.problem); else { r.push(to); r.refresh(); } }} /><Button label="Keep it" onClick={() => setOpen(false)} /></div>
+    </div></Sheet></>;
 }
 export const DeleteClient = ({ id, name }: { id: string; name: string }) => <ConfirmDelete label="Delete client" title={`Delete ${name}?`} path={`/api/clients/${id}`} to="/clients"
   body="Monitoring stops now. The stored token and secret, all numbers and the whole history are erased. This can't be undone. The client's own WhatsApp messaging is not affected." />;

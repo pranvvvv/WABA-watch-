@@ -1,10 +1,10 @@
-import { Button } from "@astryxdesign/core/Button";
-import { Brand } from "@/components/brand";
+import { Button } from "@/components/button";
 import { Demo } from "@/components/demo";
+import { Lenses } from "@/components/lens";
+import { Shell } from "@/components/shell";
 export const metadata = { title: "Demo", description: "Click through WABA Watch with sample data." };
 export const dynamic = "force-dynamic";
 export default function Page() {
-  return <><div className="strip"><p className="bar-in" style={{ minHeight: 0 }}><span><strong>Demo.</strong> Every business and number here is invented. Nothing you press is sent anywhere.</span></p></div>
-    <header className="bar"><div className="bar-in"><Brand /><div className="bar-end"><Button label="Leave demo" variant="ghost" href="/" /></div></div></header>
-    <main id="main" className="wrap"><Demo now={new Date().toISOString()} /></main></>;
+  return <><Lenses /><Shell home="/" items={[{ href: "/demo", label: "Clients", icon: "people" }]} note="Demo. Every business and number here is invented. Nothing you press is sent anywhere."
+    end={<Button size="sm" variant="ghost" label="Leave demo" href="/" />}><Demo now={new Date().toISOString()} /></Shell></>;
 }

@@ -1,6 +1,6 @@
-import { Button } from "@astryxdesign/core/Button";
-import { Brand } from "@/components/brand";
-import { Nav } from "@/components/nav";
+import { Button } from "@/components/button";
+import { Lenses } from "@/components/lens";
+import { Shell } from "@/components/shell";
 import { isLocal } from "@/lib/config";
 import { requireMember } from "@/lib/server/session";
 import { signOutAction } from "../actions";
@@ -9,13 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   await requireMember();
   const local = isLocal();
-  return <>
-    {local && <div className="strip"><p className="bar-in" style={{ minHeight: 0 }}>Local mode: sample clients and a pretend Meta. No alert leaves this computer.</p></div>}
-    <header className="bar"><div className="bar-in">
-      <Brand href="/clients" />
-      <Nav items={[["/clients", "Clients"], ["/incidents", "Incidents"], ["/settings", "Settings"], ...(local ? [["/simulator", "Simulator"] as [string, string]] : [])]} />
-      <div className="bar-end"><span className="wide"><Button label="Connect a number" href="/connect" /></span><span className="narrow"><Button label="Connect" href="/connect" /></span><form action={signOutAction}><Button type="submit" variant="ghost" label="Sign out" /></form></div>
-    </div></header>
-    <main id="main" className="wrap">{children}</main>
-  </>;
+  return <><Lenses /><Shell home="/clients" items={[{ href: "/clients", label: "Clients", icon: "people" }, { href: "/incidents", label: "Incidents", icon: "bell" }, { href: "/settings", label: "Settings", icon: "gear" }, ...(local ? [{ href: "/simulator", label: "Simulator", icon: "play" as const }] : [])]}
+    action={{ href: "/connect", label: "Connect a number", icon: "plus" }} note={local ? "Local mode. Sample clients and a pretend Meta. No alert leaves this computer." : undefined}
+    end={<form action={signOutAction}><Button type="submit" variant="ghost" size="sm" label="Sign out" /></form>}>{children}</Shell></>;
 }

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Banner } from "@astryxdesign/core/Banner";
-import { Button } from "@astryxdesign/core/Button";
+import { Button } from "@/components/button";
 import { Plain } from "@/components/plain";
 import { SignIn } from "@/components/simple-forms";
 import { isLocal, mode } from "@/lib/config";

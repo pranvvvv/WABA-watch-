@@ -1,6 +1,6 @@
 "use client";
 import { useActionState, useEffect, useState } from "react";
-import { Button } from "@astryxdesign/core/Button";
+import { Button } from "@/components/button";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Banner } from "@astryxdesign/core/Banner";
 import { acceptAgreementAction, createAgencyAction, signInAction } from "@/app/actions";
