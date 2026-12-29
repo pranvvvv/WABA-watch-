@@ -7,7 +7,7 @@ import { useEffect } from "react";
 export function Reveals() {
   useEffect(() => {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { (e.target as HTMLElement).dataset.reveal = "in"; io.unobserve(e.target); } }), { rootMargin: "0px 0px -12% 0px" });
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { (e.target as HTMLElement).dataset.reveal = "in"; io.unobserve(e.target); } }), { rootMargin: "100000px 0px -12% 0px" /* anything already scrolled past counts as seen */ });
     const all = [...document.querySelectorAll<HTMLElement>("[data-reveal]")];
     for (const el of all) if (el.getBoundingClientRect().top > innerHeight) { el.dataset.reveal = "wait"; io.observe(el); }
     return () => { io.disconnect(); for (const el of all) el.dataset.reveal = ""; };

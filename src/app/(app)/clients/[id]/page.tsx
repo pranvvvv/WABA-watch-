@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { notFound } from "next/navigation";
 import { Button } from "@astryxdesign/core/Button";
 import { Refresh } from "@/components/live";
@@ -40,7 +41,7 @@ export default async function Client({ params }: { params: Promise<{ id: string 
         {sent > 0 && <div style={{ marginTop: 16 }}><p className="quiet small">Messages sent per day</p><Spark days={n.traffic} /></div>}
       </div>; })}</div></section>}
     {!!d.templates.length && <section className="section grid"><div className="c3"><h2>Templates</h2><p className="quiet small lede">If an important template stops, the alert is critical instead of a warning.</p></div>
-      <div className="scroll c8 from5"><table><thead><tr><th>Name</th><th>Category</th><th>Status</th><th>Important</th></tr></thead><tbody>{d.templates.map((t) => <tr key={t.id}><td><code>{t.name}</code></td><td>{t.category ? t.category[0] + t.category.slice(1).toLowerCase() : "Unknown"}</td><td>{TPL[t.status] ?? t.status}</td><td><Important id={t.id} name={t.name} value={t.important} /></td></tr>)}</tbody></table></div></section>}
+      <div className="scroll c8 from5"><table><thead><tr><th>Name</th><th>Category</th><th>Status</th><th>Important</th></tr></thead><tbody>{d.templates.map((t) => <tr key={t.id}><td><code>{t.name.split("_").map((w: string, i: number) => <Fragment key={i}>{i > 0 && <>_<wbr /></>}{w}</Fragment>)}</code></td><td>{t.category ? t.category[0] + t.category.slice(1).toLowerCase() : "Unknown"}</td><td>{TPL[t.status] ?? t.status}</td><td><Important id={t.id} name={t.name} value={t.important} /></td></tr>)}</tbody></table></div></section>}
     <section className="section grid"><h2 className="c3">History</h2><div className="c8 from5">{incidents.length ? <IncidentItems items={incidents} tz={m.tz} /> : <p className="quiet">No problems recorded.</p>}</div></section>
     <section className="section grid"><h2 className="c3">Connection</h2><div className="c8 from5">{d.connections.map((c) => <p key={c.id} className="row-btns" style={{ marginBottom: 12 }}><span>WhatsApp account <code>{c.waba_id}</code></span><Button label="Manage connection" href={`/connect/${c.id}`} /></p>)}
       <DeleteClient id={id} name={d.client.name} /></div></section></>;
