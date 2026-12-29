@@ -1,0 +1,47 @@
+import { notFound } from "next/navigation";
+import { Button } from "@astryxdesign/core/Button";
+import { Refresh } from "@/components/live";
+import { DeleteClient, Important } from "@/components/client-actions";
+import { StatusTag } from "@/components/status";
+import { IncidentItems } from "@/components/incident-items";
+import { getClient, listIncidents } from "@/lib/server/queries";
+import { requireMember } from "@/lib/server/session";
+import { limitLabel } from "@/lib/rules";
+import { ago, type Status } from "@/lib/status";
+
+const UUID = /^[0-9a-f-]{36}$/i;
+const QUALITY: Record<string, string> = { GREEN: "High (green)", YELLOW: "Medium (yellow)", RED: "Low (red)" };
+const TPL: Record<string, string> = { APPROVED: "Approved", PAUSED: "Paused", DISABLED: "Disabled", REJECTED: "Rejected", PENDING: "In review", FLAGGED: "At risk" };
+
+function Spark({ days }: { days: { day: string; sent: number }[] }) {
+  const max = Math.max(1, ...days.map((d) => d.sent)), w = 100 / Math.max(14, days.length);
+  return <svg className="spark" viewBox="0 0 100 24" preserveAspectRatio="none" role="img" aria-label={`Messages sent per day: ${days.map((d) => `${d.day} ${d.sent}`).join(", ")}`}>
+    {days.map((d, i) => { const h = (d.sent / max) * 23; return <rect key={d.day} x={i * w} width={w * 0.72} y={24 - h} height={h} fill="currentColor" opacity="0.7"><title>{`${d.day}: ${d.sent} sent`}</title></rect>; })}
+  </svg>;
+}
+
+export default async function Client({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const m = await requireMember();
+  const [d, incidents] = UUID.test(id) ? await Promise.all([getClient(m, id), listIncidents(m, id)]) : [null, []];
+  if (!d) notFound();
+  const now = new Date();
+  return <><Refresh />
+    <a className="small" href="/clients">All clients</a>
+    <div className="head" style={{ marginTop: 12 }}><h1>{d.client.name}</h1><p className="quiet small">{d.client.contact_name}, {d.client.contact_email}</p></div>
+    {!d.connections.length && <div className="row-btns"><p>No number is connected for this client yet.</p><Button label="Connect a number" variant="primary" href={`/connect/new?client=${id}`} /></div>}
+    {!!d.numbers.length && <section className="section" style={{ marginTop: 24 }}><h2>Numbers</h2><div className="stack" style={{ gap: 32 }}>{d.numbers.map((n) => {
+      const sent = n.traffic.reduce((a: number, t: any) => a + t.sent, 0), del = n.traffic.reduce((a: number, t: any) => a + t.delivered, 0);
+      return <div key={n.id}>
+        <div className="row-btns" style={{ gap: "4px 20px", marginBottom: 12 }}><StatusTag status={n.status as Status} /><strong className="num">{n.display_number}</strong>
+          <span className="quiet small">{n.last_check_ok_at ? `Last good check ${ago(n.last_check_ok_at, now)}` : "Not checked yet"}</span></div>
+        <div className="scroll"><table><thead><tr><th>Quality</th><th>Daily limit</th><th>Sent, 14 days</th><th>Delivered</th></tr></thead>
+          <tbody><tr className="num"><td>{QUALITY[n.quality] ?? "Not rated yet"}</td><td>{limitLabel(n.messaging_limit)}</td><td>{sent.toLocaleString("en-GB")}</td><td>{sent ? `${Math.round((del / sent) * 100)}%` : "No data"}</td></tr></tbody></table></div>
+        {sent > 0 && <div style={{ marginTop: 16 }}><p className="quiet small">Messages sent per day</p><Spark days={n.traffic} /></div>}
+      </div>; })}</div></section>}
+    {!!d.templates.length && <section className="section"><h2>Templates</h2><p className="quiet small" style={{ marginBottom: 8 }}>If an important template stops, the alert is critical instead of a warning.</p>
+      <div className="scroll"><table><thead><tr><th>Name</th><th>Category</th><th>Status</th><th>Important</th></tr></thead><tbody>{d.templates.map((t) => <tr key={t.id}><td><code>{t.name}</code></td><td>{t.category ? t.category[0] + t.category.slice(1).toLowerCase() : "Unknown"}</td><td>{TPL[t.status] ?? t.status}</td><td><Important id={t.id} name={t.name} value={t.important} /></td></tr>)}</tbody></table></div></section>}
+    <section className="section"><h2>History</h2>{incidents.length ? <IncidentItems items={incidents} tz={m.tz} /> : <p className="quiet">No problems recorded.</p>}</section>
+    <section className="section"><h2>Connection</h2>{d.connections.map((c) => <p key={c.id} className="row-btns" style={{ marginBottom: 12 }}><span>WhatsApp account <code>{c.waba_id}</code></span><Button label="Manage connection" href={`/connect/${c.id}`} /></p>)}
+      <DeleteClient id={id} name={d.client.name} /></section></>;
+}
