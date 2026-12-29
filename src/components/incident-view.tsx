@@ -40,7 +40,7 @@ export function IncidentView({ i, tz, now, actions, back }: { i: View; tz: strin
       <dl className="facts">
         {i.deadline && !done && <div><dt>{i.rule === 3 || i.rule === 4 ? "Lifts" : "Deadline"}</dt><dd>{timeLeft(i.deadline, now)} <span className="quiet">({i.rule === 1 ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(i.deadline)) : when(i.deadline, tz)})</span></dd></div>}
         <div><dt>{done ? "What was affected" : "Effect"}</dt><dd>{i.effect}</dd></div>
-        {!done && <div><dt>Do this now</dt><dd>{i.next}</dd></div>}
+        {!done && <div className="do-now"><dt>Do this now</dt><dd>{i.next}</dd></div>}
         <div><dt>State</dt><dd>{STATE[i.state]}{i.acknowledgedBy && !done ? ` by ${i.acknowledgedBy}. It closes by itself once Meta reports recovery.` : ""}{done && i.resolvedAt ? `, ${when(i.resolvedAt, tz)}` : ""}{i.notReal ? " Marked as not a real problem." : ""}</dd></div>
       </dl>
       {i.metaError && <p className="metaerr">Meta error {i.metaError.code}: {i.metaError.message}</p>}

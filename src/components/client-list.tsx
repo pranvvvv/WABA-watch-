@@ -16,7 +16,7 @@ export function ClientList({ rows, busy, onAck, onOpen }: Props) {
       : r.status === "unknown" && r.incident?.rule === 16 && r.connectionId ? <Button label="Replace token" {...go(`/connect/${r.connectionId}#token`)} />
       : r.incident ? <Button label="View" {...go(`/incidents/${r.incident.id}`)} />
       : r.needsSetup ? <Button label="Finish setup" {...go(r.connectionId ? `/connect/${r.connectionId}` : `/connect/new?client=${r.id}`)} /> : null;
-    return <li className="client" key={r.id}>
+    return <li className={`client is-${r.status}`} key={r.id}>
       <StatusTag status={r.status} />
       <div className="who">
         {onOpen ? (r.incident ? <a href="#incident" onClick={(e) => { e.preventDefault(); onOpen(r); }}>{r.name}</a> : <strong>{r.name}</strong>) : <a href={`/clients/${r.id}`}>{r.name}</a>}

@@ -54,14 +54,14 @@ input[type="checkbox"] { accent-color: var(--accent); }
 .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 40px; }
 .grid > * { grid-column: 1 / -1; min-width: 0; }
 @media (min-width: 900px) {
-  .c3 { grid-column: span 3 !important; } .c4 { grid-column: span 4 !important; } .c5 { grid-column: span 5 !important; }
-  .c6 { grid-column: span 6 !important; } .c7 { grid-column: span 7 !important; } .c8 { grid-column: span 8 !important; }
+  .c3 { grid-column: auto / span 3 !important; } .c4 { grid-column: auto / span 4 !important; } .c5 { grid-column: auto / span 5 !important; }
+  .c6 { grid-column: auto / span 6 !important; } .c7 { grid-column: auto / span 7 !important; } .c8 { grid-column: auto / span 8 !important; }
   .from5 { grid-column-start: 5 !important; } .from8 { grid-column-start: 8 !important; } .from9 { grid-column-start: 9 !important; }
 }
 
 /* Shell */
 .bar { border-bottom: 1px solid var(--line); }
-.bar-in, .wrap { max-width: 1248px; margin-inline: auto; padding-inline: 24px; }
+.bar-in, .wrap, .cols { max-width: 1248px; margin-inline: auto; padding-inline: 24px; }
 .bar-in { display: flex; align-items: center; gap: 4px 28px; min-height: 60px; flex-wrap: wrap; }
 .brand { font-weight: 700; text-decoration: none; white-space: nowrap; }
 .nav { display: flex; gap: 4px; order: 3; width: 100%; margin-inline: -10px; overflow-x: auto; }
@@ -142,21 +142,36 @@ th { font-size: var(--t-sm); font-weight: 500; color: var(--quiet); }
 .spark { display: block; width: 100%; max-width: 420px; height: 56px; }
 
 /* Landing */
-.hero { display: grid; gap: 40px; padding-block: 48px 24px; align-items: center; }
-.hero h1 { font-size: var(--t-display); letter-spacing: -0.04em; line-height: 0.98; }
-.hero .lead { font-size: var(--t-md); margin-top: 20px; max-width: 46ch; color: var(--quiet); }
-@media (min-width: 900px) { .hero { grid-template-columns: 1.15fr 1fr; gap: 64px; padding-block: 88px 56px; } }
-.alert { background: var(--color-background-muted); border-radius: 16px; padding: 20px; }
-.alert > p + p { margin-top: 14px; }
-.alert .fake-btns { display: grid; gap: 6px; margin-top: 18px; }
-.alert .fake-btns span { background: var(--color-background-surface); border-radius: 8px; padding: 9px; text-align: center; font-size: var(--t-sm); }
-.band { padding-block: 56px; border-top: 1px solid var(--line); }
-.band h2 { font-size: var(--t-2xl); letter-spacing: -0.03em; line-height: 1.05; max-width: 24ch; }
-.band .lead { margin-top: 12px; max-width: 58ch; color: var(--quiet); }
-.watch { display: grid; gap: 36px; margin-top: 32px; }
-@media (min-width: 820px) { .watch { grid-template-columns: repeat(3, 1fr); } }
-.watch ul { list-style: none; padding: 0; margin-top: 10px; }
-.watch li { padding: 9px 0; border-top: 1px solid var(--line); }
+.hero { position: relative; overflow: clip; border-bottom: 1px solid var(--line); }
+.hero-in { position: relative; padding-block: 56px 48px; row-gap: 28px; }
+.hero h1 { font-size: var(--t-display); letter-spacing: -0.045em; line-height: 0.96; max-width: 13ch; }
+.hero .lead { font-size: var(--t-md); line-height: 1.4; max-width: 34ch; color: var(--quiet); }
+.hero-card { margin-top: 132px; }
+@media (min-width: 900px) {
+  .hero-in { padding-block: 88px 72px; row-gap: 0; min-height: min(calc(100svh - 61px), 860px); align-content: space-between; }
+  .hero h1 { grid-column: 1 / span 11; max-width: none; }
+  .hero-say { align-self: end; }
+  .hero-card { margin-top: 40px; }
+}
+.alert { background: var(--color-background-surface); border: 1px solid var(--color-border-emphasized); border-radius: 16px; padding: 20px; }
+.alert .problem { font-size: var(--t-lg); font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; margin-top: 14px; text-wrap: balance; }
+.alert .who { font-size: var(--t-sm); color: var(--quiet); }
+.alert > p + p { margin-top: 10px; }
+.alert .fake-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+.alert .fake-btns span { background: var(--color-background-muted); border-radius: 8px; padding: 8px 12px; font-size: var(--t-sm); font-weight: 500; }
+.alert .fake-btns span:first-child { background: var(--accent); color: light-dark(#fff, #111); }
+.band { padding-block: clamp(72px, 10vw, 136px); }
+.band + .band { border-top: 1px solid var(--line); }
+.band h2 { font-size: var(--t-2xl); letter-spacing: -0.035em; line-height: 1.04; max-width: 18ch; }
+.band .lead { font-size: var(--t-md); line-height: 1.45; margin-top: 16px; max-width: 44ch; color: var(--quiet); }
+.watch { margin-top: clamp(40px, 5vw, 72px); }
+.watch ul { list-style: none; padding: 0; margin-top: 16px; }
+.watch li { padding: 11px 0; border-top: 1px solid var(--line); }
+.watch .first li { font-size: var(--t-lg); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; padding: 18px 0; }
+.watch .first .status { font-size: var(--t-base); }
+.prices td, .prices thead th { padding-block: 14px; }
+.prices tbody tr:first-child td { font-size: var(--t-lg); font-weight: 600; letter-spacing: -0.02em; }
+.prices tbody tr:first-child th { vertical-align: middle; }
 .foot { border-top: 1px solid var(--line); padding-block: 28px 48px; display: flex; gap: 8px 24px; flex-wrap: wrap; font-size: var(--t-sm); color: var(--quiet); }
 @media (max-width: 350px) { .bar-in { padding-inline: 14px; column-gap: 0; } .bar-end { margin-right: -8px; } }
 /* Touch screens get larger buttons, so the phone header uses a shorter label. */
@@ -166,3 +181,12 @@ th { font-size: var(--t-sm); font-weight: 500; color: var(--quiet); }
 .spark { color: var(--accent); }
 main p a:not([class]), main li a:not([class]), main dd a:not([class]) { color: var(--accent); }
 .list a:not([class]) { color: inherit; }
+
+/* Hierarchy in the app: what is broken is large, what is fine is quiet. */
+.head { margin-bottom: 32px; }
+.head h1 { font-size: var(--t-2xl); letter-spacing: -0.035em; line-height: 1.05; }
+.client.is-critical .what > :first-child, .client.is-warning .what > :first-child { font-weight: 600; }
+.client.is-critical { padding-block: 24px; }
+.client.is-critical .what > :first-child { font-size: var(--t-md); letter-spacing: -0.015em; line-height: 1.25; display: inline-block; }
+.client.is-healthy { padding-block: 12px; }
+.facts .do-now dd { font-size: var(--t-md); line-height: 1.4; font-weight: 500; }
