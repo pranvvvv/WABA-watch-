@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "waba-watch",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  // Run close to the database in London instead of close to the visitor.
+  "placement": { "region": "aws:eu-west-2" },
+  "triggers": { "crons": ["* * * * *"] },
+  "observability": { "enabled": true },
+  "upload_source_maps": true,
+  // Keep the secrets and settings that were added in the dashboard.
+  "keep_vars": true,
+  "vars": {
+    // Without DATABASE_URL only the public pages and the demo work.
+    "DISABLE_LOCAL_MODE": "1",
+    // Both are public by design. Supabase calls them "publishable".
+    "SUPABASE_URL": "https://htolwtwgnljlkjraoobg.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_HNw6H3jRPsbhAS9HPq2yvw_nyub25Da"
+  }
+}

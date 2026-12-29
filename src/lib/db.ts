@@ -35,7 +35,7 @@ export async function openLocal(dataDir?: string): Promise<Db> {
 export async function openPostgres(url: string): Promise<Db> {
   const { default: postgres } = await import("postgres");
   // prepare:false keeps this working through Supabase's transaction pooler.
-  const sql = postgres(url, { prepare: false, max: 5, onnotice: () => {} });
+  const sql = postgres(url, { prepare: false, max: 5, idle_timeout: 10, connect_timeout: 10, onnotice: () => {} });
   const wrap = (s: any): Q => ({ q: async <T,>(t: string, p: unknown[] = []) => [...(await s.unsafe(t, p))] as T[] });
   return {
     ...wrap(sql),
@@ -61,10 +61,19 @@ export async function migrate(db: Db): Promise<string[]> {
 }
 
 const g = globalThis as unknown as { __wwDb?: Promise<Db> };
+/** On Cloudflare a connection belongs to the request that opened it, so each request gets its own. */
+const perRequest = new WeakMap<object, Promise<Db>>();
+const CF = Symbol.for("__cloudflare-context__");
 
 export function getDb(): Promise<Db> {
   const m = mode();
   if (m === "unconfigured") throw new Error("No database configured. See .env.example.");
+  const request = (globalThis as any)[CF]?.ctx as object | undefined;
+  if (m === "live" && request) {
+    let db = perRequest.get(request);
+    if (!db) perRequest.set(request, (db = openPostgres(process.env.DATABASE_URL!)));
+    return db;
+  }
   g.__wwDb ??= m === "live" ? openPostgres(process.env.DATABASE_URL!) : openLocal(path.join(process.cwd(), ".data", "pg"));
   g.__wwDb.catch(() => { g.__wwDb = undefined; });
   return g.__wwDb;

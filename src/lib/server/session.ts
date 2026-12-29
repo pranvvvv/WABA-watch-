@@ -10,7 +10,7 @@ const COOKIE = "ww_local";
 export async function supabase() {
   const { createServerClient } = await import("@supabase/ssr");
   const jar = await cookies();
-  return createServerClient(need("NEXT_PUBLIC_SUPABASE_URL"), need("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"), {
+  return createServerClient(need("SUPABASE_URL"), need("SUPABASE_PUBLISHABLE_KEY"), {
     cookies: {
       getAll: () => jar.getAll(),
       // Server components can't set cookies. The proxy refreshes them instead.

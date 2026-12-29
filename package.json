@@ -13,12 +13,16 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
-    "telegram:webhook": "tsx --env-file-if-exists=.env.local scripts/telegram-webhook.ts"
+    "telegram:webhook": "tsx --env-file-if-exists=.env.local scripts/telegram-webhook.ts",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && wrangler dev",
+    "cf:deploy": "opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.36",
     "@astryxdesign/theme-neutral": "0.7.36",
     "@electric-sql/pglite": "0.6.4",
+    "@opennextjs/cloudflare": "1.21.2",
     "@stylexjs/stylex": "0.19.2",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.121.0",
@@ -34,6 +38,7 @@
     "@types/react-dom": "19.3.0",
     "tsx": "4.23.18",
     "typescript": "7.1.2",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
   }
 }
