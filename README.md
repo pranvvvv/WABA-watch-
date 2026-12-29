@@ -30,7 +30,7 @@ Nothing here has run against the real services yet. Do spike S1 from the PRD fir
 1. **Supabase.** Create a project. Under Authentication, URL configuration, set the site URL to your address and add `https://your-address/auth/callback` as a redirect. Set up custom email sending there, because the built-in sender is heavily limited.
 2. **Settings.** Copy `.env.example` to `.env.local` and fill it in. That file explains each value.
 3. **Database.** Run `npm run db:migrate`.
-4. **Vercel.** Import the project and add the same values. Then rename `vercel.live.json` to `vercel.json`, which turns on the every-minute checks. Vercel only allows that on a paid plan and refuses to deploy the file on a free one, so leave it alone until then.
+4. **Vercel.** Import the project and add the same values. Then replace the contents of `vercel.json` with those of `vercel.live.json`, which turns on the every-minute checks. Vercel only allows that on a paid plan and refuses to deploy the file on a free one, so leave it alone until then.
 5. **Telegram.** Once the site is up, run `npm run telegram:webhook`.
 6. **Resend.** Verify your sending domain, then use Settings, Send test in the app.
 7. **Lawyer.** The client agreement (`src/lib/agreement.ts`) and the privacy page are drafts. Have both checked before a client accepts one.
