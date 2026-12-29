@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Button } from "@astryxdesign/core/Button";
 import { Refresh } from "@/components/live";
 import { DeleteClient, Important } from "@/components/client-actions";
+import { Avatar } from "@/components/brand";
 import { StatusTag } from "@/components/status";
 import { IncidentItems } from "@/components/incident-items";
 import { getClient, listIncidents } from "@/lib/server/queries";
@@ -29,7 +30,7 @@ export default async function Client({ params }: { params: Promise<{ id: string 
   const now = new Date();
   return <><Refresh />
     <a className="small" href="/clients">All clients</a>
-    <div className="head" style={{ marginTop: 12 }}><h1>{d.client.name}</h1><p className="quiet small">{d.client.contact_name}, {d.client.contact_email}</p></div>
+    <div className="head who-head"><Avatar name={d.client.name} /><div><h1>{d.client.name}</h1><p className="quiet small">{d.client.contact_name}, {d.client.contact_email}</p></div></div>
     {!d.connections.length && <div className="row-btns"><p>No number is connected for this client yet.</p><Button label="Connect a number" variant="primary" href={`/connect/new?client=${id}`} /></div>}
     {!!d.numbers.length && <section className="section section-first grid"><h2 className="c3">Numbers</h2><div className="stack c8 from5" style={{ gap: 32 }}>{d.numbers.map((n) => {
       const sent = n.traffic.reduce((a: number, t: any) => a + t.sent, 0), del = n.traffic.reduce((a: number, t: any) => a + t.delivered, 0);

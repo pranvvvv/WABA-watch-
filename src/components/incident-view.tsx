@@ -6,6 +6,7 @@ import { Banner } from "@astryxdesign/core/Banner";
 import type { IncidentView as View } from "@/lib/server/queries";
 import type { Problem } from "@/lib/client-api";
 import { clientNote, RULES } from "@/lib/rules";
+import { Avatar } from "./brand";
 import { StatusTag } from "./status";
 
 const when = (iso: string, tz: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: tz }).format(new Date(iso));
@@ -29,14 +30,15 @@ export function IncidentView({ i, tz, now, actions, back }: { i: View; tz: strin
   useEffect(() => { if (location.hash === "#client-note") draft(); /* Alerts link straight to the draft. */ }, []);
   useEffect(() => { if (note !== null) noteRef.current?.scrollIntoView({ block: "nearest" }); }, [note !== null]);
 
-  return <div className="incident grid">
-    <div className="c7">
-      {back}
-      <div className="row-btns" style={{ marginTop: 20, gap: "4px 16px" }}>
-        <StatusTag live={live && i.severity === "critical"} status={done ? "healthy" : i.severity === "critical" ? "critical" : i.rule === 16 ? "unknown" : i.severity === "info" ? "setup" : "warning"} label={done ? "Resolved" : i.severity === "info" ? "For information" : i.rule === 16 ? "Unknown" : undefined} />
-        <span className="small quiet">{i.client.name} · <span className="num">{i.number}</span></span>
-      </div>
+  const tone = done ? "healthy" : i.severity === "critical" ? "critical" : i.rule === 16 ? "unknown" : i.severity === "info" ? "setup" : "warning";
+  return <>{back}<div className="incident grid">
+    <div className="c8 panel">
+      <div className={`panel-top t-${tone}`}><div className="row-btns" style={{ gap: "4px 16px" }}>
+        <StatusTag live={live && i.severity === "critical"} status={tone} label={done ? "Resolved" : i.severity === "info" ? "For information" : i.rule === 16 ? "Unknown" : undefined} />
+        </div>
       <h1>{i.summary}</h1>
+      <p className="inc-who"><Avatar name={i.client.name} size="sm" /><span><b>{i.client.name}</b> <span className="num">{i.number}</span></span></p></div>
+      <div className="panel-in">
       <dl className="facts">
         {i.deadline && !done && <div><dt>{i.rule === 3 || i.rule === 4 ? "Lifts" : "Deadline"}</dt><dd>{timeLeft(i.deadline, now)} <span className="quiet">({i.rule === 1 ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(i.deadline)) : when(i.deadline, tz)})</span></dd></div>}
         <div><dt>{done ? "What was affected" : "Effect"}</dt><dd>{i.effect}</dd></div>
@@ -64,11 +66,11 @@ export function IncidentView({ i, tz, now, actions, back }: { i: View; tz: strin
         <div className="row-btns"><Button label={copied ? "Copied" : "Copy note"} variant="primary" onClick={async () => { try { await navigator.clipboard.writeText(note); setCopied(true); } catch { setProblem({ message: "Your browser blocked copying.", fix: "Select the text and copy it by hand." }); } }} />
           <Button label="Close" variant="ghost" onClick={() => setNote(null)} /></div>
       </div>}
-    </div>
-    <aside className="c4 from9" aria-label="Timeline">
+    </div></div>
+    <aside className="c4 panel panel-in" aria-label="Timeline">
       <h2 style={{ marginBottom: 12 }}>Timeline</h2>
       <ol className="timeline">{i.timeline.map((e, k) => <li key={k} style={{ ["--i" as string]: k }}><time className="num" dateTime={e.at}>{when(e.at, tz)}</time><span>{e.text}</span></li>)}</ol>
       <p className="quiet small" style={{ marginTop: 16 }}>Rule {i.rule}: {RULES[i.rule].name.toLowerCase()}</p>
     </aside>
-  </div>;
+  </div></>;
 }

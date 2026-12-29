@@ -27,7 +27,7 @@ void main(){
     float i=near+float(k), y0=u_cy+i*u_gap; if(y0<u_top) continue;
     float h=line(p.x,i), s=(line(p.x+.75,i)-line(p.x-.75,i))/1.5;
     float d=abs(p.y-(y0-h))/sqrt(1.+s*s), lit=clamp(abs(h)/(u_gap*.3),0.,1.);
-    vec3 col=mix(u_ink,u_accent,lit); float a=mix(.17,.95,lit), w=.55+.35*lit;
+    vec3 col=mix(u_ink,u_accent,lit); float a=mix(.26,.9,lit), w=.55+.35*lit;
     if(i==0.){ float red=u_broke*step(u_break,p.x)*step(p.x,mix(u_break,u_end,u_broke)); col=mix(col,u_crit,red); a=mix(a,1.,red); w=mix(w,1.1,red); if(p.x>u_end) a=0.; }
     a*=(1.-smoothstep(w-.5,w+.6,d))*smoothstep(u_top,u_top+u_gap*1.5,y0);
     o=vec4(col*a,a)+o*(1.-a);
@@ -51,14 +51,14 @@ export function HeroField() {
     const ptr = { x: 0, y: 0, z: 0, to: 0 }; let raf = 0, seen = true, start = 0, height = 1;
 
     const paint = (name: string, css: string) => { const p = document.createElement("i"); p.style.color = css; hero.append(p); const [r, g, b] = getComputedStyle(p).color.match(/[\d.]+/g)!.map(Number); p.remove(); gl.uniform3f(U[name], r / 255, g / 255, b / 255); };
-    const colours = () => { paint("ink", "var(--color-text-primary)"); paint("accent", "var(--accent)"); paint("crit", "var(--critical)"); };
+    const colours = () => { paint("ink", "#dbe3ff"); paint("accent", "#ffffff"); paint("crit", "#ff9a86"); };
     const layout = () => {
       const b = hero.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2), at = (q: string) => { const r = hero.querySelector(q)!.getBoundingClientRect(); return { l: r.left - b.left, r: r.right - b.left, t: r.top - b.top, b: r.bottom - b.top }; };
       height = b.height; cv.width = Math.round(b.width * dpr); cv.height = Math.round(b.height * dpr); gl.viewport(0, 0, cv.width, cv.height);
       const card = at(".hero-card"), say = at(".hero-say"), h1 = at("h1"), wide = card.l > say.r;
       gl.uniform2f(U.res, b.width, b.height); gl.uniform1f(U.dpr, dpr);
       gl.uniform1f(U.gap, wide ? 40 : 24); gl.uniform1f(U.top, wide ? h1.b + 4 : say.b + 14);
-      gl.uniform1f(U.cy, wide ? card.t + 80 : (say.b + card.t) / 2 + 6);
+      gl.uniform1f(U.cy, wide ? (h1.b + say.b) / 2 : (say.b + card.t) / 2 + 6);
       gl.uniform1f(U.break, wide ? card.l - 150 : b.width * 0.52); gl.uniform1f(U.end, wide ? card.l + 40 : b.width + 10);
       gl.uniform2f(U.fade, wide ? say.r - 60 : -2, wide ? say.r + 90 : -1);
     };
