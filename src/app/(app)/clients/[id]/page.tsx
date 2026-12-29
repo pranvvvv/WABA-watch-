@@ -16,7 +16,7 @@ const TPL: Record<string, string> = { APPROVED: "Approved", PAUSED: "Paused", DI
 function Spark({ days }: { days: { day: string; sent: number }[] }) {
   const max = Math.max(1, ...days.map((d) => d.sent)), w = 100 / Math.max(14, days.length);
   return <svg className="spark" viewBox="0 0 100 24" preserveAspectRatio="none" role="img" aria-label={`Messages sent per day: ${days.map((d) => `${d.day} ${d.sent}`).join(", ")}`}>
-    {days.map((d, i) => { const h = (d.sent / max) * 23; return <rect key={d.day} x={i * w} width={w * 0.72} y={24 - h} height={h} fill="currentColor" opacity="0.7"><title>{`${d.day}: ${d.sent} sent`}</title></rect>; })}
+    {days.map((d, i) => { const h = (d.sent / max) * 23; return <rect key={d.day} x={i * w} width={w * 0.72} y={24 - h} height={h} fill="currentColor"><title>{`${d.day}: ${d.sent} sent`}</title></rect>; })}
   </svg>;
 }
 

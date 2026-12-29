@@ -3,12 +3,14 @@
 @import '@astryxdesign/core/astryx.css';
 @import '@astryxdesign/theme-neutral/theme.css';
 
-/* Colour is spent on status and nothing else, so a red mark always means something. */
+/* Red, amber and green belong to status. The one accent, cobalt, means "you can act on this". */
 :root {
   --critical: light-dark(#c0262c, #ff705d);
   --warning: light-dark(#c47f00, #eec448);
   --healthy: light-dark(#198100, #64af4c);
   --unknown: light-dark(#5c5c5c, #b9b9b9);
+  --accent: light-dark(#2446e0, #9db0ff);
+  --accent-soft: light-dark(#2446e014, #9db0ff1f);
   --line: var(--color-border);
   --quiet: var(--color-text-secondary);
 
@@ -39,6 +41,15 @@ a { text-underline-offset: 3px; }
 .skip:focus { left: 16px; top: 12px; z-index: 10; background: var(--color-background-surface); padding: 8px 12px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
+/* Hand the accent to Astryx, so its buttons, switches, tabs and notes use the same colour. */
+[data-astryx-theme="neutral"] {
+  --color-accent: var(--accent); --color-accent-muted: var(--accent-soft); --color-icon-accent: var(--accent); --color-text-accent: var(--accent);
+  --color-info: var(--accent); --color-text-info: var(--accent); --color-info-muted: var(--accent-soft); --color-on-info-muted: var(--color-text-primary);
+}
+::selection { background: var(--accent); color: light-dark(#fff, #111); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type="checkbox"] { accent-color: var(--accent); }
+
 /* 12-column grid. Children say how many columns they take from 900px up; below that they stack. */
 .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: 24px; row-gap: 40px; }
 .grid > * { grid-column: 1 / -1; min-width: 0; }
@@ -56,7 +67,7 @@ a { text-underline-offset: 3px; }
 .nav { display: flex; gap: 4px; order: 3; width: 100%; margin-inline: -10px; overflow-x: auto; }
 .nav a { padding: 10px; min-height: 44px; text-decoration: none; color: var(--quiet); white-space: nowrap; }
 .nav a:hover { color: var(--color-text-primary); }
-.nav a[aria-current] { color: var(--color-text-primary); font-weight: 600; box-shadow: inset 0 -2px currentColor; }
+.nav a[aria-current] { color: var(--color-text-primary); font-weight: 600; box-shadow: inset 0 -2px var(--accent); }
 .bar-end { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .strip { background: var(--color-background-muted); font-size: var(--t-sm); }
 .strip p { padding-block: 8px; }
@@ -152,3 +163,6 @@ th { font-size: var(--t-sm); font-weight: 500; color: var(--quiet); }
 .narrow { display: none; }
 @media (max-width: 719px) { .wide { display: none; } .narrow { display: block; } }
 .lede { margin-top: 6px; max-width: 44ch; }
+.spark { color: var(--accent); }
+main p a:not([class]), main li a:not([class]), main dd a:not([class]) { color: var(--accent); }
+.list a:not([class]) { color: inherit; }
