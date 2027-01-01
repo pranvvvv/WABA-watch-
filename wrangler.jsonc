@@ -13,7 +13,7 @@
   // Keep the secrets and settings that were added in the dashboard.
   "keep_vars": true,
   "vars": {
-    // Without DATABASE_URL only the public pages and the demo work.
+    // Without the Hyperdrive binding only the public pages and the demo work.
     "DISABLE_LOCAL_MODE": "1",
     // Both are public by design. Supabase calls them "publishable".
     "SUPABASE_URL": "https://htolwtwgnljlkjraoobg.supabase.co",

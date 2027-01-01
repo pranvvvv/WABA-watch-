@@ -3,15 +3,13 @@ import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/button";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { Banner } from "@astryxdesign/core/Banner";
-import { acceptAgreementAction, createAgencyAction, signInAction } from "@/app/actions";
+import { acceptAgreementAction, createAgencyAction, joinAction } from "@/app/actions";
 
-export function SignIn({ local, linkError }: { local: boolean; linkError: boolean }) {
-  const [s, go, busy] = useActionState(signInAction, null); const [email, setEmail] = useState("");
-  if (s?.sent) return <Banner status="success" title="Check your email" description={`We sent a sign-in link to ${email}. Open it on this device.`} />;
-  return <form action={go} className="form">{linkError && !s && <Banner status="error" title="That link didn't work" description="It may have expired or been used already. Ask for a new one." />}
-    {local ? <p>You are running WABA Watch on your own computer. Open the sample agency to look around. The first time takes a few seconds, while it plays through 12 days of sample history.</p>
-      : <TextInput label="Work email" type="email" htmlName="email" value={email} onChange={setEmail} autoComplete="email" isRequired />}
-    {s?.error && <Banner status="error" title={s.error} />}<div><Button type="submit" variant="primary" label={local ? "Open the sample agency" : "Email me a sign-in link"} isLoading={busy} /></div></form>;
+export function Join({ invites }: { invites: { id: string; agency: string; role: string; invited_by: string }[] }) {
+  const [s, go, busy] = useActionState(joinAction, null); const [name, setN] = useState("");
+  return <form action={go} className="form">{invites.length > 1 ? <fieldset className="stack">{invites.map((i, k) => <label key={i.id}><input type="radio" name="invite" value={i.id} defaultChecked={!k} /> {i.agency}, as {i.role}</label>)}</fieldset> : <><p>{invites[0].invited_by} invited you as {invites[0].role === "owner" ? "an owner" : `a ${invites[0].role}`}.</p><input type="hidden" name="invite" value={invites[0].id} /></>}
+    <TextInput label="Your name" description="Shown to your team when you acknowledge an alert." htmlName="name" value={name} onChange={setN} isRequired autoComplete="name" />
+    {s?.error && <Banner status="error" title={s.error} />}<div><Button type="submit" variant="primary" label="Join" isLoading={busy} /></div></form>;
 }
 export function Welcome() {
   const [s, go, busy] = useActionState(createAgencyAction, null); const [agency, setA] = useState(""), [name, setN] = useState(""), [tz, setTz] = useState("UTC");

@@ -2,6 +2,7 @@ import { appUrl } from "../config";
 import { asUser, getDb } from "../db";
 import { redact } from "../crypto";
 import { currentMember, type Member } from "./session";
+import { allow } from "./limit";
 
 export class ApiError extends Error {
   constructor(readonly status: number, readonly code: string, message: string, readonly fix: string, readonly metaCode: number | null = null) { super(message); }
@@ -10,19 +11,29 @@ const reply = (e: ApiError) => Response.json({ error: { code: e.code, message: e
 export const notFound = () => new ApiError(404, "not_found", "We couldn't find that.", "Go back to the client list and open it again.");
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
+export const planLimit = (message: string) => new ApiError(402, "plan_limit", message, "The owner can choose a bigger plan under Billing.");
+export const tooMany = () => new ApiError(429, "too_many", "That was a lot of requests.", "Wait a few minutes and try again.");
+/** For actions that send something or cost a call to Meta. */
+export async function throttle(key: string, max: number, seconds: number) {
+  if (!(await allow(await getDb(), key, max, seconds))) throw tooMany();
+}
+
 type Handler = (a: { m: Member; id: string; body: any; req: Request }) => Promise<unknown>;
 
 /** Signed-in JSON route: one error shape, same-origin writes only, viewers can't write. */
-export function route(fn: Handler) {
+export function route(fn: Handler, opt: { owner?: boolean } = {}) {
   return async (req: Request, c: { params: Promise<Record<string, string>> }): Promise<Response> => {
     try {
       const m = await currentMember();
       if (!m) throw new ApiError(401, "signed_out", "You are signed out.", "Sign in again.");
+      if (m.locked) throw new ApiError(402, "no_seat", "Your agency's plan has no seat for you right now.", "Ask the owner to choose a bigger plan.");
+      if (opt.owner && m.role !== "owner") throw new ApiError(403, "owner_only", "Only the owner can do this.", "Ask the owner of your agency.");
       const write = req.method !== "GET";
       if (write) {
         const o = req.headers.get("origin");
         if (o !== new URL(appUrl()).origin && o !== new URL(req.url).origin) throw new ApiError(403, "bad_origin", "This request came from another site.", "Open WABA Watch directly and try again.");
         if (m.role === "viewer") throw new ApiError(403, "read_only", "Your account can only view.", "Ask the owner to make this change.");
+        await throttle(`write:${m.userId}`, 120, 60);
       }
       const { id = "" } = (await c.params) ?? {};
       if (id && !UUID.test(id)) throw notFound();
@@ -37,7 +48,7 @@ export function route(fn: Handler) {
 }
 
 /** Confirms, under row-level security, that this member may see the row. */
-export async function assertVisible(m: Member, table: "clients" | "connections" | "incidents" | "channels" | "templates", id: string) {
+export async function assertVisible(m: Member, table: "clients" | "connections" | "incidents" | "channels" | "templates" | "numbers" | "reports", id: string) {
   const rows = await asUser(await getDb(), m.userId, (q) => q.q(`select id from ${table} where id=$1`, [id]));
   if (!rows.length) throw notFound();
 }

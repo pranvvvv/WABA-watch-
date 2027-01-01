@@ -1,6 +1,7 @@
 import type { Q } from "../db";
 import { ABSORBS, RULES, dayTime, limitRank } from "../rules";
 import { queueAlert, queueInfo } from "./notify";
+import { wholeOutageOver } from "./outage";
 import { DAY, HOUR, MIN, type ConnectionRow, type IncidentRow, type Severity, type Signal } from "./types";
 
 export const LIVE = "('open','escalated','acknowledged')";
@@ -35,6 +36,8 @@ export async function applySignal(q: Q, conn: ConnectionRow, s: Signal, now: Dat
 }
 
 async function problem(q: Q, conn: ConnectionRow, s: Signal, key: string, live: IncidentRow | undefined, suspect: IncidentRow | undefined, now: Date): Promise<Applied> {
+  // The plan doesn't cover this number, so nobody is told about it.
+  if (s.scope === "number" && (await q.q("select 1 from numbers where id=$1 and paused_at is not null", [s.scopeId])).length) return { recheck: false };
   const parents = Object.entries(ABSORBS).filter(([, kids]) => kids.includes(s.rule)).map(([r]) => Number(r));
   if (parents.length) {
     const numberId = s.scope === "number" ? s.scopeId! : null;
@@ -68,7 +71,7 @@ async function problem(q: Q, conn: ConnectionRow, s: Signal, key: string, live: 
     if (suspect) await q.q("delete from incidents where id=$1", [suspect.id]);
     [i] = await q.q<IncidentRow>(
       `update incidents set state='open', cycle=cycle+1, resolved_at=null, recovering_since=null, acknowledged_by=null,
-       acknowledged_at=null, known_first=null, not_real=false, alert_count=0, opened_at=$2, last_signal_at=$2 where id=$1 returning *`, [earlier.id, now]);
+       acknowledged_at=null, known_first=null, not_real=false, alert_count=0, outage_id=null, opened_at=$2, last_signal_at=$2 where id=$1 returning *`, [earlier.id, now]);
     i = await rewrite(q, conn, s, i);
     await logEvent(q, i, "reopened", `Back again: ${i.summary}`, now);
   } else if (suspect) {
@@ -135,7 +138,9 @@ export async function resolve(q: Q, live: IncidentRow, now: Date, why = "Recover
     `update incidents set state='resolved', resolved_at=$2, recovering_since=null, next_alert_at=null where id=$1 and state in ${LIVE} returning *`, [live.id, now]);
   if (!i) return;
   await logEvent(q, i, "resolved", why, now);
-  if (i.severity !== "info") await queueInfo(q, i, `resolved#${i.cycle}`, "resolved", now);
+  // A grouped problem is reported as over once, when the last number is back.
+  const over = i.outage_id ? await wholeOutageOver(q, i.outage_id) : i;
+  if (over && i.severity !== "info") await queueInfo(q, over, `resolved#${over.cycle}`, "resolved", now);
 }
 
 async function merge(q: Q, child: IncidentRow, parent: IncidentRow, now: Date) {
@@ -192,6 +197,8 @@ export async function acknowledge(q: Q, id: string, by: string, now: Date): Prom
     "update incidents set state='acknowledged', acknowledged_by=$2, acknowledged_at=$3, next_alert_at = case when rule=16 then next_alert_at end where id=$1 and state in ('open','escalated') returning *", [id, by, now]);
   if (i) {
     await logEvent(q, i, "acknowledged", `Acknowledged by ${by}. Repeats stopped.`, now, by);
+    // One answer covers every number in the group.
+    if (i.outage_id) for (const o of await q.q<{ id: string }>("select id from incidents where outage_id=$1 and id<>$2 and state in ('open','escalated')", [i.outage_id, id])) await acknowledge(q, o.id, by, now);
     return i;
   }
   return (await q.q<IncidentRow>("select * from incidents where id=$1", [id]))[0] ?? null;
@@ -233,11 +240,14 @@ export async function sweep(q: Q, now: Date) {
   // Unanswered critical alerts: backup at 15 minutes, then everyone every 30.
   const due = await q.q<IncidentRow>("select * from incidents where next_alert_at <= $1 and not not_real and severity='critical' and state in ('open','escalated') for update skip locked", [now]);
   for (const i of due) {
+    const [{ until }] = await q.q<{ until: Date | null }>("select muted_until until from clients where id=$1", [i.client_id]);
+    if (until && until > now && ![1, 2].includes(i.rule)) { await q.q("update incidents set next_alert_at=$2 where id=$1", [i.id, new Date(until.getTime() + 15 * MIN)]); continue; }
+    if (i.outage_id && (await q.q("select 1 from outages where id=$1 and lead_id<>$2", [i.outage_id, i.id])).length) { await q.q("update incidents set next_alert_at=null where id=$1", [i.id]); continue; }
     const n = i.alert_count + 1;
     if (i.state === "open") {
       await q.q("update incidents set state='escalated' where id=$1", [i.id]);
       const backups = await queueAlert(q, i, `escalate#${i.cycle}:${n}`, "all", now);
-      await logEvent(q, i, "escalated", backups ? "Nobody acknowledged within 15 minutes. Backup contact alerted." : "Nobody acknowledged within 15 minutes, and no backup contact is set. Alerted the primary contact again.", now);
+      await logEvent(q, i, "escalated", backups ? "Nobody acknowledged within 15 minutes. Backup contact alerted." : "Nobody acknowledged within 15 minutes, and no backup contact was reached. Alerted the primary contact again.", now);
     } else {
       await queueAlert(q, i, `repeat#${i.cycle}:${n}`, "all", now);
       await logEvent(q, i, "repeated", "Still not acknowledged. Alert sent again.", now);

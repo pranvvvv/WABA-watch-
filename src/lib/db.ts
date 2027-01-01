@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { mode } from "./config";
+import { databaseUrl, mode } from "./config";
 
 /** Pass JSON as `$n::text::jsonb` with JSON.stringify: both drivers agree on that form. */
 export interface Q {
@@ -35,7 +35,10 @@ export async function openLocal(dataDir?: string): Promise<Db> {
 export async function openPostgres(url: string): Promise<Db> {
   const { default: postgres } = await import("postgres");
   // prepare:false keeps this working through Supabase's transaction pooler.
-  const sql = postgres(url, { prepare: false, max: 5, idle_timeout: 10, connect_timeout: 10, onnotice: () => {} });
+  // Always encrypted, except to a database on this machine.
+  // Hyperdrive's address is inside Cloudflare too; it encrypts the way out by itself.
+  const ssl = /^(localhost$|127\.|\[::1\])|\.hyperdrive\.local$/.test(new URL(url).hostname) ? false : ("require" as const);
+  const sql = postgres(url, { ssl, prepare: false, fetch_types: false, max: 5, idle_timeout: 10, connect_timeout: 10, onnotice: () => {} });
   const wrap = (s: any): Q => ({ q: async <T,>(t: string, p: unknown[] = []) => [...(await s.unsafe(t, p))] as T[] });
   return {
     ...wrap(sql),
@@ -71,10 +74,10 @@ export function getDb(): Promise<Db> {
   const request = (globalThis as any)[CF]?.ctx as object | undefined;
   if (m === "live" && request) {
     let db = perRequest.get(request);
-    if (!db) perRequest.set(request, (db = openPostgres(process.env.DATABASE_URL!)));
+    if (!db) perRequest.set(request, (db = openPostgres(databaseUrl()!)));
     return db;
   }
-  g.__wwDb ??= m === "live" ? openPostgres(process.env.DATABASE_URL!) : openLocal(path.join(process.cwd(), ".data", "pg"));
+  g.__wwDb ??= m === "live" ? openPostgres(databaseUrl()!) : openLocal(path.join(process.cwd(), ".data", "pg"));
   g.__wwDb.catch(() => { g.__wwDb = undefined; });
   return g.__wwDb;
 }

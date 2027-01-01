@@ -25,17 +25,19 @@ export async function world(start = "2026-12-16T12:00:00Z") {
   const db = process.env.TEST_DATABASE_URL ? await freshPostgres(process.env.TEST_DATABASE_URL) : await openLocal();
   let t = new Date(start).getTime();
   const outbox: { to: string; kind: string; m: OutMessage }[] = [];
-  const down = { telegram: false, email: false };
+  const down = { telegram: false, email: false, webhook: false };
+  const hooks: { url: string; secret: string; id: string; body: any }[] = [];
   const ctx: Ctx = {
     db, now: () => new Date(t), appUrl: "https://ww.test",
     meta: new MetaClient(fakeMeta(db, () => new Date(t), (url, p) => verifyChallenge(db, url.split("/").pop()!, p))),
     send: {
       telegram: async (to, m) => { if (down.telegram) throw new Error("down"); outbox.push({ to, kind: "telegram", m }); return { providerId: "1", simulated: false }; },
       email: async (to, m) => { if (down.email) throw new Error("down"); outbox.push({ to, kind: "email", m }); return { providerId: "2", simulated: false }; },
+      webhook: async (url, secret, id, body) => { if (down.webhook) throw new Error("down"); hooks.push({ url, secret, id, body }); return { providerId: null, simulated: false }; },
     },
   };
   const w = {
-    db, ctx, outbox, down,
+    db, ctx, outbox, down, hooks,
     advance: (min: number) => { t += min * 60_000; },
     /** Runs the scheduler once a minute, as production does. */
     async run(min: number) { for (let i = 0; i < min; i++) { t += 60_000; await tick(ctx); } },

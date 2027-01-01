@@ -1,6 +1,10 @@
 import type { Q } from "../db";
 import { digits, MetaError, type Creds } from "../meta/client";
 import { limitRank } from "../rules";
+import { billingSweep, enforceAndTell } from "./billing";
+import { deliverMail } from "./mail";
+import { draftReports } from "./reports";
+import { watch } from "./watch";
 import { redact } from "../crypto";
 import { freeReplySignal, healthOf, readingSignals, trafficSignals } from "./poll-signals";
 import { applySignal, LIVE, sweep } from "./incidents";
@@ -92,7 +96,7 @@ export async function raiseLimit(q: Q, connectionId: string, to: string) {
 export async function checkTraffic(ctx: Ctx, n: NumberRow, c: ConnectionRow) {
   const now = ctx.now();
   let recheck = false;
-  const [{ count }] = await ctx.db.q<{ count: number }>("select count(*)::int count from numbers where connection_id=$1", [c.id]);
+  const [{ count }] = await ctx.db.q<{ count: number }>("select count(*)::int count from numbers where connection_id=$1 and paused_at is null", [c.id]);
   try {
     const pts = await ctx.meta.traffic(await creds(ctx.db, c), c.waba_id, n.display_number, plus(now, n.traffic_backfilled ? -6 * HOUR : -15 * DAY), now);
     await ctx.db.q(
@@ -102,7 +106,8 @@ export async function checkTraffic(ctx: Ctx, n: NumberRow, c: ConnectionRow) {
     await ctx.db.q("update numbers set traffic_backfilled=true where id=$1", [n.id]);
     await record(ctx, c, "traffic", n.id, true, { points: pts.length });
     const rows = await ctx.db.q<{ bucket: Date; sent: number; delivered: number }>("select bucket, sent, delivered from traffic where number_id=$1 and bucket > $2", [n.id, plus(now, -15 * DAY)]);
-    recheck = await apply(ctx, c, trafficSignals(n.id, rows, plus(now, -LAG)));
+    const [cl] = await ctx.db.q<{ delivery_drop: number; watch_silence: boolean }>("select delivery_drop, watch_silence from clients where id=$1", [c.client_id]);
+    recheck = await apply(ctx, c, trafficSignals(n.id, rows, plus(now, -LAG), { drop: cl.delivery_drop / 100, silence: cl.watch_silence }));
     await respectUsage(ctx, c);
   } catch (e) { recheck = await failed(ctx, c, "traffic", n.id, e); }
   // One call per number: accounts with many numbers are checked less often to stay under 200 calls an hour.
@@ -126,6 +131,8 @@ export async function syncNumbers(ctx: Ctx, c: ConnectionRow): Promise<number> {
   for (const n of found)
     await ctx.db.q(`insert into numbers (agency_id, connection_id, phone_number_id, display_number, verified_name, next_check_at, next_traffic_at) values ($1,$2,$3,$4,$5,$6,$6)
       on conflict (connection_id, phone_number_id) do update set display_number=excluded.display_number, verified_name=excluded.verified_name`, [c.agency_id, c.id, n.id, n.display, n.name, ctx.now()]);
+  // An account can hold more numbers than the plan covers.
+  await ctx.db.tx((q) => enforceAndTell(q, c.agency_id, ctx.now()));
   return found.length;
 }
 
@@ -194,7 +201,7 @@ export async function checkSubscription(ctx: Ctx, c: ConnectionRow): Promise<boo
 async function silent(ctx: Ctx) {
   const now = ctx.now();
   const rows = await ctx.db.q<ConnectionRow>(
-    `select c.* from connections c where last_check_ok_at < $1 and not exists (select 1 from incidents i where i.connection_id=c.id and i.rule=16 and i.state in ${LIVE})`, [plus(now, -30 * MIN)]);
+    `select c.* from connections c where coalesce(last_check_ok_at, created_at) < $1 and paused_at is null and id is distinct from (select selftest_connection from heartbeat) and not exists (select 1 from incidents i where i.connection_id=c.id and i.rule=16 and i.state in ${LIVE})`, [plus(now, -30 * MIN)]);
   for (const c of rows) {
     await ctx.db.q("update connections set state='blind', blind_reason=coalesce(blind_reason,'silent') where id=$1", [c.id]);
     await apply(ctx, c, [{ rule: 16, kind: "problem", scope: "connection", source: "poll", immediate: true, severity: "warning", data: { reason: "silent" } }]);
@@ -214,19 +221,20 @@ export async function tick(ctx: Ctx, budgetMs = 45_000) {
     const now = ctx.now();
     const ns = await ctx.db.q<NumberRow>(
       `update numbers set ${col}=$2 where id in (select n.id from numbers n join connections c on c.id=n.connection_id
-         where n.${col} <= $1 and (c.backoff_until is null or c.backoff_until <= $1) order by n.${col} limit 60 for update of n skip locked) returning *`, [now, plus(now, 2 * MIN)]);
+         where n.${col} <= $1 and n.paused_at is null and (c.backoff_until is null or c.backoff_until <= $1) order by n.${col} limit 60 for update of n skip locked) returning *`, [now, plus(now, 2 * MIN)]);
     const cs = new Map<string, ConnectionRow>();
     for (const n of ns) if (!cs.has(n.connection_id)) cs.set(n.connection_id, (await getConnection(ctx.db, n.connection_id))!);
     return ns.map((n) => ({ n, c: cs.get(n.connection_id)! }));
   };
 
+  await billingSweep(ctx);
   stats.events = await processEvents(ctx);
   for (let batch; Date.now() - started < budgetMs && (batch = await claim("next_check_at")).length; ) {
     await pool(batch, 20, ({ n, c }) => checkNumber(ctx, n, c));
     stats.checks += batch.length;
   }
   for (const [col, fn] of [["next_token_check_at", checkToken], ["next_templates_at", checkTemplates], ["next_daily_at", checkDaily]] as const) {
-    const due = await ctx.db.q<ConnectionRow>(`update connections set ${col}=$2 where id in (select id from connections where ${col} <= $1 and (backoff_until is null or backoff_until <= $1) limit 40 for update skip locked) returning *`, [ctx.now(), plus(ctx.now(), 5 * MIN)]);
+    const due = await ctx.db.q<ConnectionRow>(`update connections set ${col}=$2 where id in (select id from connections where ${col} <= $1 and paused_at is null and (backoff_until is null or backoff_until <= $1) limit 40 for update skip locked) returning *`, [ctx.now(), plus(ctx.now(), 5 * MIN)]);
     if (Date.now() - started < budgetMs) await pool(due, 10, (c) => fn(ctx, c));
   }
   for (let batch; Date.now() - started < budgetMs && (batch = await claim("next_traffic_at")).length; )
@@ -235,8 +243,11 @@ export async function tick(ctx: Ctx, budgetMs = 45_000) {
   await silent(ctx);
   await ctx.db.tx((q) => sweep(q, ctx.now()));
   await digest(ctx);
+  await draftReports(ctx);
   stats.alerts = await deliver(ctx);
+  await deliverMail(ctx);
   await cleanup(ctx);
+  await watch(ctx);
   return stats;
 }
 
@@ -244,8 +255,11 @@ async function cleanup(ctx: Ctx) {
   const now = ctx.now();
   await ctx.db.q("delete from webhook_events where id in (select id from webhook_events where received_at < $1 limit 5000)", [plus(now, -30 * DAY)]);
   await ctx.db.q("delete from checks where id in (select id from checks where checked_at < $1 order by checked_at limit 5000)", [plus(now, -30 * DAY)]);
-  await ctx.db.q("delete from traffic where bucket < $1", [plus(now, -30 * DAY)]);
+  await ctx.db.q("delete from traffic where bucket < $1", [plus(now, -45 * DAY)]);
   await ctx.db.q("delete from incidents where state='dropped' and first_seen_at < $1", [plus(now, -30 * DAY)]);
   await ctx.db.q("delete from incidents where resolved_at < $1", [plus(now, -396 * DAY)]);
   await ctx.db.q("delete from telegram_codes where expires_at < $1", [now]);
+  await ctx.db.q("delete from invites where expires_at < $1", [now]);
+  await ctx.db.q("delete from mails where created_at < $1", [plus(now, -90 * DAY)]);
+  await ctx.db.q("delete from rate_limits where slot < $1", [Math.floor(now.getTime() / 1000) - 90_000]);
 }

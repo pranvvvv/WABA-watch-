@@ -8,6 +8,7 @@ import { receive, verifyChallenge } from "../engine/webhooks";
 import { simulated } from "../engine/senders";
 import { appUrl } from "../config";
 import { hmac } from "../crypto";
+import type { ReportData } from "../engine/reports";
 import type { Ctx } from "../engine/types";
 import { fakeMeta, loadFake, newFake, saveFake, type FakeAccount } from "./fake-meta";
 
@@ -42,12 +43,13 @@ async function seed(): Promise<string> {
   const db = await getDb();
   if ((await db.q("select 1 from members where user_id=$1", [OWNER])).length) return OWNER;
   // Leftovers from a run that was interrupted halfway.
-  await db.exec("truncate agencies cascade; truncate dev_meta; delete from vault.secrets;");
+  await db.exec("delete from agencies; truncate dev_meta; delete from vault.secrets;");
   const real = Date.now();
   let t = real - 12 * DAY;
   const now = () => new Date(t);
   const ctx: Ctx = { db, now, appUrl: appUrl(), send: simulated, meta: new MetaClient(fakeMeta(db, now, (u, p) => verifyChallenge(db, u.split("/").pop()!, p))) };
   const [a] = await db.q<{ id: string }>("insert into agencies (name, timezone, last_digest_on, created_at) values ('Northside Studio', $1, current_date, $2) returning id", [Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC", now()]);
+  await db.q("update subscriptions set trial_ends_at=$2 where agency_id=$1", [a.id, new Date(real + 9 * DAY)]);
   await db.q("insert into channels (agency_id, kind, role, label, address) values ($1,'telegram','primary','Priya','local-priya'), ($1,'email','primary','Priya','priya@example.com'), ($1,'telegram','backup','Sam','local-sam')", [a.id]);
   const ids: Record<string, string> = {};
   for (const s of SAMPLES) {
@@ -86,6 +88,15 @@ async function seed(): Promise<string> {
   await sendFakeWebhook(ctx, ids[bloom.waba], bloom.waba, "account_update", { event: "DISABLED_UPDATE", ban_info: { waba_ban_state: "SCHEDULE_FOR_DISABLE", waba_ban_date: ends } });
   await tick(ctx);
   t = real; await tick(ctx);
+  // A finished month to look at. The numbers are made up, like everything in the sample.
+  const month = new Date(Date.UTC(now().getUTCFullYear(), now().getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
+  for (const [i, s] of SAMPLES.slice(0, 3).entries()) {
+    const [c] = await db.q<{ id: string }>("select client_id id from connections where id=$1", [ids[s.waba]]), sent = [4180, 2960, 1240][i], delivered = Math.round(sent * [0.968, 0.941, 0.973][i]), on = (d: number) => `${month.slice(0, 8)}${String(d).padStart(2, "0")}T10:20:00.000Z`;
+    const data: ReportData = { days: 30, daysWatched: 30, sent, delivered, before: { sent: Math.round(sent * 0.91), delivered: Math.round(sent * 0.91 * 0.96) }, numbers: [{ number: s.phone, quality: ["GREEN", "YELLOW", "GREEN"][i], limit: "TIER_1K", sent, delivered }],
+      problems: i === 1 ? [{ severity: "warning", summary: "Meta lowered the quality rating to medium.", opened: on(9), resolved: on(12) }] : [] };
+    await db.q("insert into reports (agency_id, client_id, month, state, data, token, created_at) values ($1,$2,$3::date,'draft',$4::text::jsonb,$5,$6) on conflict (client_id, month) do update set state='draft', data=excluded.data", [a.id, c.id, month, JSON.stringify(data), crypto.randomUUID(), now()]);
+  }
+  await db.q("update agencies set last_report_month=$2::date where id=$1", [a.id, month]);
   // Written last, so a half-finished seed is never mistaken for a complete one.
   await db.q("insert into members (agency_id, user_id, role, name, email) values ($1,$2,'owner','Priya','you@example.com')", [a.id, OWNER]);
   return OWNER;

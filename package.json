@@ -12,6 +12,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "dodo:setup": "tsx --env-file-if-exists=.env.local scripts/dodo-setup.ts",
     "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
     "telegram:webhook": "tsx --env-file-if-exists=.env.local scripts/telegram-webhook.ts",
     "cf:build": "opennextjs-cloudflare build",

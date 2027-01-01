@@ -42,7 +42,7 @@ export interface Bucket { bucket: Date; sent: number; delivered: number }
 const HALF = HOUR / 2;
 
 /** Rules 13 and 14, from half-hour counts. `end` is the newest time Meta should have published. */
-export function trafficSignals(numberId: string, buckets: Bucket[], end: Date): Signal[] {
+export function trafficSignals(numberId: string, buckets: Bucket[], end: Date, client: { drop: number; silence: boolean } = { drop: 0.2, silence: true }): Signal[] {
   const stop = Math.floor(end.getTime() / HALF) * HALF;
   const sum = (from: number, to: number) => {
     let sent = 0, delivered = 0;
@@ -56,12 +56,12 @@ export function trafficSignals(numberId: string, buckets: Bucket[], end: Date): 
   const norm = sum(stop - 14 * DAY, stop - 2 * HOUR);
   if (recent.sent >= 50 && norm.sent >= 200) {
     const share = recent.delivered / recent.sent, usual = norm.delivered / norm.sent;
-    const bad = usual - share >= 0.2;
+    const bad = usual - share >= client.drop;
     out.push({ ...base, rule: 13, kind: bad ? "problem" : "clear", severity: bad && share < 0.5 ? "critical" : "warning", data: { share, norm: usual, ...recent } });
   }
 
   const quiet = sum(stop - 3 * HOUR, stop).sent;
-  if (quiet > 0) out.push({ ...base, rule: 14, kind: "clear", severity: "warning" });
+  if (quiet > 0 || !client.silence) out.push({ ...base, rule: 14, kind: "clear", severity: "warning" });
   else {
     // Same weekday and time in both past weeks, so nights and weekends stay quiet.
     const past = [7, 14].map((d) => sum(stop - d * DAY - 3 * HOUR, stop - d * DAY).sent);

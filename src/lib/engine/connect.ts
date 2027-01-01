@@ -74,8 +74,10 @@ async function setupSteps(ctx: Ctx, c: ConnectionRow, k: Creds): Promise<Step[]>
   let numbers: NumberRow[] = [];
   try {
     const n = await syncNumbers(ctx, c);
-    numbers = await ctx.db.q<NumberRow>("select * from numbers where connection_id=$1", [c.id]);
-    steps.push(n ? pass("numbers", numbers.map((x) => x.display_number).join(", ")) : fail("numbers", "This account has no phone numbers yet.", "Add a number in WhatsApp Manager, then run the checks again."));
+    const all = await ctx.db.q<NumberRow>("select * from numbers where connection_id=$1", [c.id]);
+    numbers = all.filter((x) => !x.paused_at);
+    const over = all.length - numbers.length;
+    steps.push(n ? pass("numbers", all.map((x) => x.display_number).join(", ") + (over ? `. ${over} of them ${over === 1 ? "is" : "are"} paused, because your plan doesn't cover ${over === 1 ? "it" : "them"}.` : "")) : fail("numbers", "This account has no phone numbers yet.", "Add a number in WhatsApp Manager, then run the checks again."));
   } catch (e) { steps.push(fail("numbers", "Meta would not list the numbers.", "Give the monitor system user view access to the WhatsApp account and the Messaging account.", code(e))); }
 
   let read = 0;
@@ -85,6 +87,8 @@ async function setupSteps(ctx: Ctx, c: ConnectionRow, k: Creds): Promise<Step[]>
 
   const by = `Callback URL: ${callbackUrl(ctx, c.id)}\nVerify token: ${verifyToken(c.id)}`;
   try {
+    // Saved first, because Meta calls back during the next line. It only differs after SERVER_KEY has changed.
+    await ctx.db.q("update connections set verify_token_hash=$2 where id=$1", [c.id, sha256(verifyToken(c.id))]);
     await ctx.meta.setCallback(k, callbackUrl(ctx, c.id), verifyToken(c.id));
     await ctx.db.q("update connections set callback_set=true where id=$1", [c.id]);
     steps.push(pass("webhook", "Set in the monitor app."));
@@ -103,7 +107,7 @@ export async function firstRead(ctx: Ctx, id: string) {
   if (!c) return;
   await checkTemplates(ctx, c);
   await checkDaily(ctx, c);
-  for (const n of await ctx.db.q<NumberRow>("select * from numbers where connection_id=$1", [id])) await checkTraffic(ctx, n, c);
+  for (const n of await ctx.db.q<NumberRow>("select * from numbers where connection_id=$1 and paused_at is null", [id])) await checkTraffic(ctx, n, c);
 }
 
 export async function replaceToken(ctx: Ctx, id: string, token: string, actor: string): Promise<ConnectResult> {
@@ -139,7 +143,7 @@ export async function disconnect(ctx: Ctx, id: string, actor: string) {
 export async function sendTestAlert(ctx: Ctx, id: string): Promise<{ ok: boolean; error?: string; simulated?: boolean }> {
   const c = (await getConnection(ctx.db, id))!;
   if (!c.last_webhook_at) return { ok: false, error: "No event from Meta yet. Press Test in Meta's dashboard first." };
-  const chans = await ctx.db.q<{ id: string }>("select id from channels where agency_id=$1 and role='primary'", [c.agency_id]);
+  const chans = await ctx.db.q<{ id: string }>("select id from channels where agency_id=$1 and role='primary' and kind<>'webhook'", [c.agency_id]);
   if (!chans.length) return { ok: false, error: "Add a Telegram chat or an email address in Settings first." };
   const [cl] = await ctx.db.q<{ name: string }>("select name from clients where id=$1", [c.client_id]);
   const ids: string[] = [];

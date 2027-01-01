@@ -15,18 +15,19 @@ export interface ClientRow {
 export async function listClients(m: Member): Promise<{ rows: ClientRow[]; checkedAt: string | null }> {
   const now = new Date();
   return as(m, async (q) => {
-    const clients = await q.q<any>("select id, name, created_at, agreement_accepted_at from clients order by name");
-    const conns = await q.q<any>("select id, client_id, state, last_check_ok_at, last_webhook_at, test_alert_at, created_at from connections");
-    const nums = await q.q<any>("select connection_id, display_number, last_check_ok_at from numbers order by display_number");
+    const clients = await q.q<any>("select id, name, created_at, agreement_accepted_at, muted_until from clients order by name");
+    const conns = await q.q<any>("select id, client_id, state, paused_at, last_check_ok_at, last_webhook_at, test_alert_at, created_at from connection_health");
+    const nums = await q.q<any>("select connection_id, display_number, last_check_ok_at, paused_at from numbers order by display_number");
     const incs = await q.q<IncidentRow>(`select * from incidents where state in ${LIVE} order by case severity when 'critical' then 0 when 'warning' then 1 else 2 end, case when rule=16 then 0 else 1 end, opened_at desc`);
     const last = new Map((await q.q<any>("select client_id, max(resolved_at) at from incidents where state='resolved' and severity<>'info' group by client_id")).map((r) => [r.client_id, r.at]));
     const rows = clients.map((c): ClientRow & { at: number } => {
       const cs = conns.filter((x) => x.client_id === c.id);
       const ns = nums.filter((n) => cs.some((x) => x.id === n.connection_id));
       const is = incs.filter((i) => i.client_id === c.id);
-      const oldest = ns.map((n) => n.last_check_ok_at).sort((a, b) => +(a ?? 0) - +(b ?? 0))[0] ?? null;
+      const on = ns.filter((n) => !n.paused_at), off = ns.length - on.length;
+      const oldest = on.map((n) => n.last_check_ok_at).sort((a, b) => +(a ?? 0) - +(b ?? 0))[0] ?? null;
       const blind = cs.some((x) => x.state === "blind");
-      const status = deriveStatus({ worst: is[0]?.severity ?? null, blind, lastOk: oldest, now });
+      const status = deriveStatus({ worst: is[0]?.severity ?? null, blind, paused: ns.length > 0 && !on.length, lastOk: oldest, now });
       const i = is.find((x) => x.severity !== "info") ?? null;
       const needsSetup = !cs.length || cs.some((x) => !x.last_webhook_at || !x.test_alert_at);
       const t = (d: Date) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: m.tz }).format(d);
@@ -36,10 +37,13 @@ export async function listClients(m: Member): Promise<{ rows: ClientRow[]; check
       if (i) {
         line = i.summary + (is.filter((x) => x.severity !== "info").length > 1 ? ` And ${is.filter((x) => x.severity !== "info").length - 1} more.` : "");
         sub = status === "unknown" && oldest ? `Last good check ${t(oldest)}. We can't confirm anything since.` : i.state === "acknowledged" ? `Seen by ${i.acknowledged_by}, ${t(i.acknowledged_at!)}` : `Opened ${span(i.opened_at!)} ago`;
-      } else if (status === "unknown") { line = "No good answer from Meta lately."; sub = oldest ? `Last good check ${t(oldest)}` : ""; }
+      } else if (status === "paused") { line = "Not watched. Your plan doesn't cover this number."; }
+      else if (status === "unknown") { line = "No good answer from Meta lately."; sub = oldest ? `Last good check ${t(oldest)}` : ""; }
       else if (!cs.length) { line = c.agreement_accepted_at ? "No number connected yet." : "Waiting for the client to accept the agreement."; }
       else if (needsSetup) line = "Watching, but setup isn't finished.";
       else line = `No problems in ${span(last.get(c.id) ?? cs[0].created_at)}`;
+      if (off && on.length) sub = [sub, `${off} of ${ns.length} numbers paused by your plan`].filter(Boolean).join(". ");
+      if (c.muted_until && c.muted_until > now) sub = [sub, `Alerts paused until ${t(c.muted_until)}`].filter(Boolean).join(". ");
       return {
         id: c.id, name: c.name, status, numbers: ns.length === 0 ? "No number yet" : ns.length === 1 ? ns[0].display_number : `${ns.length} numbers`, line, sub,
         incident: i && { id: i.id, canAck: i.state !== "acknowledged", rule: i.rule }, needsSetup, connectionId: cs[0]?.id ?? null, at: +(i?.opened_at ?? 0),
@@ -68,7 +72,7 @@ export async function getIncident(m: Member, id: string): Promise<IncidentView |
     const sent = await q.q<any>("select n.step, n.accepted_at, n.simulated, c.kind, c.label from notifications n join channels c on c.id=n.channel_id where n.incident_id=$1 and n.state='accepted' order by n.accepted_at", [id]);
     const timeline = [
       ...ev.map((e) => ({ at: e.at, text: e.message as string, kind: e.type as string })),
-      ...sent.map((s) => ({ at: s.accepted_at, text: `${s.step.startsWith("resolved") ? "Recovery notice" : "Alert"} ${s.simulated ? "recorded (not sent, local mode) for" : "sent to"} ${s.label} by ${s.kind === "telegram" ? "Telegram" : "email"}.`, kind: "sent" })),
+      ...sent.map((s) => ({ at: s.accepted_at, text: `${s.step.startsWith("resolved") ? "Recovery notice" : "Alert"} ${s.simulated ? "recorded (not sent, local mode) for" : "sent to"} ${s.label} by ${{ telegram: "Telegram", email: "email", webhook: "webhook" }[s.kind as string]}.`, kind: "sent" })),
     ].sort((a, b) => +a.at - +b.at).map((e) => ({ ...e, at: e.at.toISOString() }));
     return {
       id: i.id, client: { id: i.client_id, name: i.client, contact: i.contact }, number: i.number ?? "", rule: i.rule, severity: i.severity, state: i.state,
@@ -89,18 +93,18 @@ export async function listIncidents(m: Member, clientId?: string) {
 export async function getClient(m: Member, id: string) {
   const now = new Date();
   return as(m, async (q) => {
-    const [client] = await q.q<any>("select * from clients where id=$1", [id]);
+    const [client] = await q.q<any>("select id, name, contact_name, contact_email, agreement_accepted_at, muted_until, muted_by, delivery_drop, watch_silence from clients where id=$1", [id]);
     if (!client) return null;
-    const connections = await q.q<any>(`select id, waba_id, meta_app_id, state, blind_reason, token_ok, token_expires_at, subscribed, last_webhook_at, last_check_ok_at, test_alert_at from connections where client_id=$1 order by created_at`, [id]);
-    const numbers = await q.q<any>("select n.* from numbers n join connections c on c.id=n.connection_id where c.client_id=$1 order by n.display_number", [id]);
+    const connections = await q.q<any>(m.role === "viewer" ? "select id, state from connection_health where client_id=$1 order by created_at" : "select id, waba_id, meta_app_id, state, blind_reason, token_ok, token_expires_at, subscribed, last_webhook_at, last_check_ok_at, test_alert_at from connections where client_id=$1 order by created_at", [id]);
+    const numbers = await q.q<any>("select n.* from numbers n join connection_health c on c.id=n.connection_id where c.client_id=$1 order by n.display_number", [id]);
     const live = await q.q<any>(`select number_id, connection_id, severity, rule from incidents where client_id=$1 and state in ${LIVE} and template_id is null`, [id]);
     const rank = { critical: 0, warning: 1, info: 2 } as Record<string, number>;
-    const traffic = await q.q<any>(`select t.number_id, (t.bucket at time zone $2)::date::text as day, sum(t.sent)::int sent, sum(t.delivered)::int delivered from traffic t join numbers n on n.id=t.number_id join connections c on c.id=n.connection_id
+    const traffic = await q.q<any>(`select t.number_id, (t.bucket at time zone $2)::date::text as day, sum(t.sent)::int sent, sum(t.delivered)::int delivered from traffic t join numbers n on n.id=t.number_id join connection_health c on c.id=n.connection_id
       where c.client_id=$1 and t.bucket > now() - interval '14 days' group by 1,2 order by 2`, [id, m.tz]);
-    const templates = await q.q<any>("select t.id, t.name, t.language, t.category, t.status, t.important from templates t join connections c on c.id=t.connection_id where c.client_id=$1 order by (t.status='APPROVED'), t.name", [id]);
+    const templates = await q.q<any>("select t.id, t.name, t.language, t.category, t.status, t.important from templates t join connection_health c on c.id=t.connection_id where c.client_id=$1 order by (t.status='APPROVED'), t.name", [id]);
     return { client, connections, templates, numbers: numbers.map((n) => {
       const mine = live.filter((i) => i.number_id === n.id || (!i.number_id && i.connection_id === n.connection_id)).sort((a, b) => rank[a.severity] - rank[b.severity]);
-      return { ...n, status: deriveStatus({ worst: mine[0]?.severity ?? null, blind: connections.find((c) => c.id === n.connection_id)?.state === "blind", lastOk: n.last_check_ok_at, now }), traffic: traffic.filter((t) => t.number_id === n.id) };
+      return { ...n, status: deriveStatus({ worst: mine[0]?.severity ?? null, blind: connections.find((c) => c.id === n.connection_id)?.state === "blind", paused: !!n.paused_at, lastOk: n.last_check_ok_at, now }), traffic: traffic.filter((t) => t.number_id === n.id) };
     }) };
   });
 }
@@ -111,7 +115,17 @@ export async function getConnectionView(m: Member, id: string) {
 
 export async function getSettings(m: Member) {
   return as(m, async (q) => ({
-    agency: (await q.q<any>("select name, timezone from agencies where id=$1", [m.agencyId]))[0],
+    agency: (await q.q<any>("select name, timezone, quiet_from, quiet_to, accent, logo from agencies where id=$1", [m.agencyId]))[0],
     channels: await q.q<any>("select id, kind, role, label, address, last_test_at, last_test_ok from channels order by (role='backup'), kind desc, created_at"),
   }));
+}
+
+export async function getTeam(m: Member) {
+  return as(m, async (q) => ({
+    people: await q.q<{ id: string; name: string; email: string; role: Member["role"]; user_id: string }>("select id, name, email, role, user_id from members where agency_id=$1 order by (role='owner') desc, created_at, id", [m.agencyId]),
+    invites: await q.q<{ id: string; email: string; role: Member["role"]; expires_at: Date }>("select id, email, role, expires_at from invites where agency_id=$1 and expires_at > now() order by created_at", [m.agencyId]),
+  }));
+}
+export async function listReports(m: Member) {
+  return as(m, (q) => q.q<{ id: string; month: string; state: string; client: string; data: any }>("select r.id, to_char(r.month,'YYYY-MM-DD') as month, r.state, c.name client, r.data from reports r join clients c on c.id=r.client_id where r.agency_id=$1 order by r.month desc, c.name limit 500", [m.agencyId]));
 }

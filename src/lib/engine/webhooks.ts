@@ -66,7 +66,7 @@ export async function processEvents(ctx: Ctx, max = 2000): Promise<number> {
       await ctx.db.tx(async (q) => {
         const c = await getConnection(q, e.connection_id);
         // Meta's "Test" button sends sample data for a made-up account. It proves the pipe, nothing more.
-        if (c && e.waba_id === c.waba_id) {
+        if (c && !c.paused_at && e.waba_id === c.waba_id) {
           for (const { subject, signals } of await interpret(q, c, e.field, e.payload, e.event_time)) {
             if (!(await advanceClock(q, c, subject, e.event_time))) continue;
             for (const s of signals) await applySignal(q, c, s, now);

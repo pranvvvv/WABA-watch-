@@ -1,4 +1,6 @@
+import { createHmac } from "node:crypto";
 import { isLocal, need } from "../config";
+import { publicHost } from "./safe-url";
 import type { OutMessage, Senders } from "./types";
 
 class SendError extends Error {
@@ -9,6 +11,7 @@ class SendError extends Error {
 export const simulated: Senders = {
   telegram: async () => ({ providerId: null, simulated: true }),
   email: async () => ({ providerId: null, simulated: true }),
+  webhook: async () => ({ providerId: null, simulated: true }),
 };
 
 export async function telegramApi(method: string, body: unknown): Promise<any> {
@@ -31,6 +34,12 @@ export function emailHtml(m: OutMessage): string {
   return `<div style="font:16px/1.5 system-ui,sans-serif;color:#111;max-width:560px">${body}${links}</div>`;
 }
 
+/** Standard Webhooks headers, so ready-made verifiers work. Shared with the check on Dodo's own webhooks. */
+export function signWebhook(secret: string, id: string, timestamp: number, raw: string): Record<string, string> {
+  const sig = createHmac("sha256", Buffer.from(secret.replace(/^whsec_/, ""), "base64")).update(`${id}.${timestamp}.${raw}`).digest("base64");
+  return { "webhook-id": id, "webhook-timestamp": String(timestamp), "webhook-signature": `v1,${sig}` };
+}
+
 const live: Senders = {
   async telegram(chat_id, m) {
     // Telegram refuses buttons that point at localhost, which only matters in development.
@@ -48,6 +57,14 @@ const live: Senders = {
     const j: any = await r.json().catch(() => ({}));
     if (!r.ok) throw new SendError(`Resend: ${j.message ?? r.status}`, r.status === 400 || r.status === 422, Number(r.headers.get("retry-after") ?? 0));
     return { providerId: j.id ?? null, simulated: false };
+  },
+  async webhook(url, secret, id, body) {
+    await publicHost(url);
+    const raw = JSON.stringify(body);
+    // A redirect could lead somewhere the check above never saw.
+    const r = await fetch(url, { method: "POST", redirect: "manual", headers: { "Content-Type": "application/json", "User-Agent": "WABA-Watch/1", ...signWebhook(secret, id, Math.floor(Date.now() / 1000), raw) }, body: raw, signal: AbortSignal.timeout(10_000) });
+    if (r.status < 200 || r.status > 299) throw new SendError(`The webhook answered ${r.status}`, r.status === 410);
+    return { providerId: null, simulated: false };
   },
 };
 

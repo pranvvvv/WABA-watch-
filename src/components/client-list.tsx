@@ -8,7 +8,7 @@ import { Segmented } from "./segmented";
 import { Mark } from "./status";
 
 interface Props { rows: ClientRow[]; busy?: string | null; onAck: (incidentId: string) => void; onOpen?: (r: ClientRow) => void }
-const GROUPS: { id: string; title: string; has: Status[] }[] = [{ id: "act", title: "Needs attention", has: ["critical", "warning"] }, { id: "dark", title: "Can’t see right now", has: ["unknown", "setup"] }, { id: "ok", title: "Healthy", has: ["healthy"] }];
+const GROUPS: { id: string; title: string; has: Status[] }[] = [{ id: "act", title: "Needs attention", has: ["critical", "warning"] }, { id: "dark", title: "Can’t see right now", has: ["unknown", "setup"] }, { id: "off", title: "Not watched on your plan", has: ["paused"] }, { id: "ok", title: "Healthy", has: ["healthy"] }];
 
 /** `onOpen` is used by the public demo, which has no pages of its own to link to. */
 export function ClientList({ rows, busy, onAck, onOpen }: Props) {
@@ -17,7 +17,7 @@ export function ClientList({ rows, busy, onAck, onOpen }: Props) {
   const groups = GROUPS.map((g) => ({ ...g, rows: sorted.filter((r) => g.has.includes(r.status)) })).filter((g) => g.rows.length);
   const shown = only === "all" || !groups.some((g) => g.id === only) ? groups : groups.filter((g) => g.id === only);
   return <>
-    {groups.length > 1 && <Segmented label="Show" value={shown.length === 1 ? only : "all"} onChange={setOnly} options={[{ id: "all", label: "All" }, ...groups.map((g) => ({ id: g.id, label: { act: "Attention", dark: "Unknown", ok: "Healthy" }[g.id]!, count: g.rows.length }))]} />}
+    {groups.length > 1 && <Segmented label="Show" value={shown.length === 1 ? only : "all"} onChange={setOnly} options={[{ id: "all", label: "All" }, ...groups.map((g) => ({ id: g.id, label: { act: "Attention", dark: "Unknown", off: "Paused", ok: "Healthy" }[g.id]!, count: g.rows.length }))]} />}
     {shown.map((g) => <section key={g.id} className="group"><h2>{g.title}</h2><ul className="inset">{g.rows.map((r) => {
       const go = (href: string) => (onOpen ? { onClick: () => onOpen(r) } : { href });
       const href = r.incident ? `/incidents/${r.incident.id}` : `/clients/${r.id}`, canOpen = !onOpen || !!r.incident;

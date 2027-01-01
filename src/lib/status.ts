@@ -1,10 +1,11 @@
-export type Status = "critical" | "warning" | "unknown" | "setup" | "healthy";
-export const STATUS_ORDER: Status[] = ["critical", "warning", "unknown", "setup", "healthy"];
-export const STATUS_LABEL: Record<Status, string> = { critical: "Critical", warning: "Warning", unknown: "Unknown", setup: "Setting up", healthy: "Healthy" };
+export type Status = "critical" | "warning" | "unknown" | "setup" | "healthy" | "paused";
+export const STATUS_ORDER: Status[] = ["critical", "warning", "unknown", "setup", "paused", "healthy"];
+export const STATUS_LABEL: Record<Status, string> = { critical: "Critical", warning: "Warning", unknown: "Unknown", setup: "Setting up", healthy: "Healthy", paused: "Paused" };
 const STALE = 30 * 60_000;
 
 /** Being unable to see an account never counts as healthy. */
-export function deriveStatus(i: { worst: "critical" | "warning" | "info" | null; blind: boolean; lastOk: Date | null; now: Date }): Status {
+export function deriveStatus(i: { worst: "critical" | "warning" | "info" | null; blind: boolean; paused?: boolean; lastOk: Date | null; now: Date }): Status {
+  if (i.paused) return "paused";
   if (i.worst === "critical") return "critical";
   if (i.blind || (i.lastOk && i.now.getTime() - i.lastOk.getTime() > STALE)) return "unknown";
   if (i.worst === "warning") return "warning";

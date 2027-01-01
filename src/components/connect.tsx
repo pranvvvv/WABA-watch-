@@ -39,15 +39,15 @@ export function ConnectForm({ clientId, sample }: { clientId: string; sample?: R
     {sample && <Banner status="info" title="Trying it out?" description="Fill in the spare pretend account to see how connecting works." endContent={<Button size="sm" label="Fill in" onClick={() => set(sample)} />} />}
     <TextInput label="App ID" inputMode="numeric" description="App settings, Basic" value={v.appId} onChange={(appId) => set({ ...v, appId })} isRequired autoComplete="off" />
     <TextInput label="App secret" type="password" description="App settings, Basic" value={v.appSecret} onChange={(appSecret) => set({ ...v, appSecret })} isRequired autoComplete="off" />
-    <TextInput label="System user token" type="password" value={v.token} onChange={(token) => set({ ...v, token })} isRequired autoComplete="off" />
-    <TextInput label="WhatsApp Business account ID" inputMode="numeric" description="WhatsApp Manager, Account tools, Phone numbers. It may be called Messaging account ID." value={v.wabaId} onChange={(wabaId) => set({ ...v, wabaId })} isRequired autoComplete="off" />
+    <TextInput label="System user token" type="password" description="System users, Generate token. Only whatsapp_business_management ticked." value={v.token} onChange={(token) => set({ ...v, token })} isRequired autoComplete="off" />
+    <TextInput label="WhatsApp Business account ID" inputMode="numeric" description="Business settings, Accounts, Messaging accounts. The long number under the client's name." value={v.wabaId} onChange={(wabaId) => set({ ...v, wabaId })} isRequired autoComplete="off" />
     <p className="quiet small">The token and secret are encrypted when saved and never shown again.</p>
     <Err p={p} /><div><Button type="submit" variant="primary" label={busy ? "Checking with Meta" : "Check and connect"} isLoading={busy} /></div>
     {res && !res.stored && <Steps steps={res.steps} />}</form>;
 }
 
-interface PanelProps { id: string; client: string; clientId: string; local: boolean; callback: string; verify: string; checks: { token: boolean; health: boolean; webhook: boolean; alert: boolean } }
-export function ConnectionPanel({ id, client, clientId, local, callback, verify, checks }: PanelProps) {
+interface PanelProps { id: string; client: string; clientId: string; local: boolean; callback: string; verify: string; fields: readonly string[]; checks: { token: boolean; health: boolean; webhook: boolean; alert: boolean } }
+export function ConnectionPanel({ id, client, clientId, local, callback, verify, fields, checks }: PanelProps) {
   const r = useRouter(); const [steps, setSteps] = useState<Step[] | null>(null); const [busy, setBusy] = useState<string | null>(null); const [p, setP] = useState<Problem | null>(null); const [token, setToken] = useState("");
   useEffect(() => { try { const s = sessionStorage.getItem(`steps:${id}`); if (s) { setSteps(JSON.parse(s)); sessionStorage.removeItem(`steps:${id}`); } } catch { /* not important */ } }, [id]);
   const run = async (name: string, path: string, method: string, body?: unknown) => { setBusy(name); setP(null); const x = await api(path, method, body); setP(x.problem ?? null); if (x.data?.steps) setSteps(x.data.steps); r.refresh(); setBusy(null); return x; };
@@ -58,7 +58,7 @@ export function ConnectionPanel({ id, client, clientId, local, callback, verify,
       <ol className="steps" aria-live="polite">
         <Row ok={checks.token} title="Token valid"><p className="quiet small">Replace the token below.</p></Row>
         <Row ok={checks.health} title="Health read"><p className="quiet small">Choose Run checks again to see what Meta answered.</p></Row>
-        <Row ok={checks.webhook} title="Notice received from Meta"><p>In the monitor app, open WhatsApp, Configuration. Next to <code>account_update</code>, press <strong>Test</strong>. This page notices it by itself.</p>
+        <Row ok={checks.webhook} title="Notice received from Meta"><ol className="guide small"><li>Open the monitor app in <a href="https://developers.facebook.com/apps" target="_blank" rel="noreferrer">Meta for Developers</a>.</li><li>Open Use cases, press Customize, then Configuration. In older apps it is WhatsApp, Configuration.</li><li>In the list of webhook fields, find <code>account_update</code> and press <strong>Test</strong>, then <strong>Send to server</strong>.</li><li>Leave this page open. It notices the message by itself.</li></ol>
           {local && <div><Button label="Pretend to press Test in Meta" isLoading={busy === "sim"} onClick={() => run("sim", "/api/dev/simulate", "POST", { connectionId: id, scenario: "test" })} /></div>}</Row>
         <Row ok={checks.alert} title="Test alert delivered">{checks.webhook ? <div><Button variant="primary" label="Send me a test alert" isLoading={busy === "alert"} onClick={() => run("alert", `/api/connections/${id}/test-alert`, "POST")} /></div> : <p className="quiet small">Comes after Meta&rsquo;s notice.</p>}</Row>
       </ol>
@@ -70,6 +70,6 @@ export function ConnectionPanel({ id, client, clientId, local, callback, verify,
       <form className="form" onSubmit={async (e) => { e.preventDefault(); const x = await run("token", `/api/connections/${id}/token`, "PUT", { token }); if (x.data?.stored) setToken(""); }}>
         <h2>Replace token</h2><p>Generate a new token for the monitor system user in Meta and paste it here. History and settings stay.</p>
         <TextInput label="New token" type="password" value={token} onChange={setToken} autoComplete="off" isRequired /><div><Button type="submit" label="Replace token" isLoading={busy === "token"} /></div></form>
-      <details><summary>Set the callback by hand</summary><div className="stack" style={{ marginTop: 12 }}><p className="quiet small">Only needed when the automatic step fails. Paste both into WhatsApp, Configuration in the monitor app.</p><CopyValue label="Callback URL" value={callback} /><CopyValue label="Verify token" value={verify} /></div></details>
+      <details><summary>Set the callback by hand</summary><div className="stack" style={{ marginTop: 12 }}><p className="quiet small">Only needed when the automatic step fails. In the monitor app, open Use cases, Customize, Configuration. Paste both, press Verify and save, then subscribe to these fields: {fields.join(", ")}.</p><CopyValue label="Callback URL" value={callback} /><CopyValue label="Verify token" value={verify} /></div></details>
     </section></div></>;
 }

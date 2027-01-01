@@ -1,6 +1,6 @@
 # WABA Watch
 
-Watches clients' WhatsApp Business accounts and tells the agency what broke, what still works and what to do next. This is the pilot version: every P0 item in the PRD, a landing page and a public demo.
+Watches clients' WhatsApp Business accounts and tells the agency what broke, what still works and what to do next. It has plans and payments, teams, monthly reports, webhooks, an MCP server for AI tools, and a setup guide for every connection.
 
 ## Run it on your computer
 
@@ -21,21 +21,15 @@ Things to try:
 
 This folder is in OneDrive, which will try to sync the many thousands of files in `node_modules`. If installs are slow or fail with "file in use", pause OneDrive or move the project to a folder such as `C:\dev\waba-watch`.
 
-Other commands: `npm test` (the 41 rule and lifecycle tests), `npm run typecheck`, `npm run build`.
+Other commands: `npm test`, `npm run typecheck`, `npm run build`.
 
 ## Go live
 
-Nothing here has run against the real services yet. Do spike S1 from the PRD first: confirm that a second, monitor-only Meta app receives `account_update` beside the client's live app.
+The live site runs on Cloudflare Workers with a Supabase database. Every push to `main` is built and published by Cloudflare. [docs/LAUNCH.md](docs/LAUNCH.md) is the list to work through before you sell it, and [docs/RUNBOOK.md](docs/RUNBOOK.md) says what to do when something breaks.
 
-1. **Supabase.** Create a project. Under Authentication, URL configuration, set the site URL to your address and add `https://your-address/auth/callback` as a redirect. Set up custom email sending there, because the built-in sender is heavily limited.
-2. **Settings.** Copy `.env.example` to `.env.local` and fill it in. That file explains each value.
-3. **Database.** Run `npm run db:migrate`.
-4. **Vercel.** Import the project and add the same values. Then replace the contents of `vercel.json` with those of `vercel.live.json`, which turns on the every-minute checks. Vercel only allows that on a paid plan and refuses to deploy the file on a free one, so leave it alone until then.
-5. **Telegram.** Once the site is up, run `npm run telegram:webhook`.
-6. **Resend.** Verify your sending domain, then use Settings, Send test in the app.
-7. **Lawyer.** The client agreement (`src/lib/agreement.ts`) and the privacy page are drafts. Have both checked before a client accepts one.
+Nothing has run against the real Meta, Telegram, Resend or Dodo Payments yet.
 
-If `DATABASE_URL` is missing on Vercel, only the landing page and demo work. That is a safe way to publish the demo first.
+To try the Cloudflare build on your own computer: `npm run cf:preview`.
 
 ## Where things are
 
@@ -43,6 +37,9 @@ If `DATABASE_URL` is missing on Vercel, only the landing page and demo work. Tha
 | --- | --- |
 | `src/lib/rules.ts` | The 16 rules: wording, severity, next step |
 | `src/lib/engine` | Reads Meta's notices and polls, opens and closes incidents, sends alerts |
+| `src/lib/plans.ts` | Plans, prices and limits |
+| `src/lib/setup.ts` | The setup list and the guide for Meta |
+| `src/lib/server/mcp.ts` | The server for AI tools, at `/mcp` |
 | `src/lib/meta` | Calls to Meta's Graph API |
 | `src/lib/dev` | The pretend Meta and the sample agency |
 | `src/app` | Pages and API routes |
@@ -54,9 +51,9 @@ If `DATABASE_URL` is missing on Vercel, only the landing page and demo work. Tha
 - The stored notice is also the job to process, so there is no separate Supabase queue.
 - Old checks are deleted in batches instead of by table partition.
 - Delivery counts are read once per number. Accounts with more than 10 numbers are read every two hours to stay inside Meta's limits.
-- Sign-in is by email link only. Google sign-in is not built.
+- Google sign-in is built but off until `GOOGLE_SIGN_IN=1`.
 - The connect guide uses text and links, without screenshots of Meta.
 
-## Not built yet
+## Not built
 
-Monthly reports, billing and plan limits, quiet hours, outage grouping, alerts to n8n or Make, team seats, per-client thresholds, Slack, the MCP server and Embedded Signup. The PRD puts these after the pilot.
+Slack alerts and Meta's Embedded Signup.

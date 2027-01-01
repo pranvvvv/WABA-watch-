@@ -28,6 +28,7 @@ const P = {
   gear: "M4 7h9M17 7h3M15 4.8v4.4M4 17h3M11 17h9M9 14.8v4.4",
   play: "M8 5l11 7-11 7z",
   minus: "M6 12h12",
+  page: "M6 3h8l4 4v14H6zM9 12h6M9 16h6",
   plus: "M12 5v14M5 12h14",
   exit: "M14 4h5v16h-5M4 12h10M10 8l4 4-4 4",
   replay: "M4 12a8 8 0 1 0 2.5-5.8M4 4v4.5h4.5",

@@ -1,10 +1,12 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { isLocal, mode, need } from "../config";
-import { getDb } from "../db";
+import { getDb, type Q } from "../db";
+import { entitlement, type Entitlement } from "../plans";
+import { SITE } from "../site";
 import { safeEqual, serverHash } from "../crypto";
 
-export interface Member { userId: string; email: string; name: string; role: "owner" | "technician" | "viewer"; agencyId: string; agency: string; tz: string }
+export interface Member { userId: string; email: string; name: string; role: "owner" | "technician" | "viewer"; agencyId: string; agency: string; tz: string; plan: Entitlement; /** More people than seats: this one waits until there is room. */ locked: boolean }
 const COOKIE = "ww_local";
 
 export async function supabase() {
@@ -41,20 +43,37 @@ export async function signOut() {
 export async function currentMember(): Promise<Member | null> {
   const u = await currentUser();
   if (!u) return null;
-  const db = await getDb();
-  const [m] = await db.q<any>("select m.*, a.name agency, a.timezone from members m join agencies a on a.id=m.agency_id where m.user_id=$1 order by m.created_at limit 1", [u.id]);
-  return m ? { userId: u.id, email: m.email, name: m.name, role: m.role, agencyId: m.agency_id, agency: m.agency, tz: m.timezone } : null;
+  return memberOf(await getDb(), u.id);
+}
+
+export async function memberOf(q: Q, userId: string): Promise<Member | null> {
+  const [m] = await q.q<any>(`select m.*, a.name agency, a.timezone, row_to_json(s) sub, (select count(*)::int from members o where o.agency_id=m.agency_id and
+      ((o.role='owner')::int, m.created_at, m.id) > ((m.role='owner')::int, o.created_at, o.id)) ahead
+    from members m join agencies a on a.id=m.agency_id join subscriptions s on s.agency_id=a.id where m.user_id=$1 order by m.created_at limit 1`, [userId]);
+  if (!m) return null;
+  const dates = ["trial_ends_at", "current_period_end", "past_due_since", "last_event_at"];
+  const plan = entitlement(Object.fromEntries(Object.entries(m.sub).map(([k, v]) => [k, v && dates.includes(k) ? new Date(v as string) : v])) as any, new Date());
+  return { userId, email: m.email, name: m.name, role: m.role, agencyId: m.agency_id, agency: m.agency, tz: m.timezone, plan, locked: m.ahead >= plan.seats };
 }
 
 /** For pages: sends people to the right place when they aren't ready to be here. */
 export async function requireMember(): Promise<Member> {
   const u = await currentUser();
   if (!u) redirect("/sign-in");
-  return (await currentMember()) ?? redirect("/welcome");
+  const m = await currentMember();
+  if (!m) redirect("/welcome");
+  if (m.locked) redirect("/locked");
+  return m;
+}
+export async function requireOwner(): Promise<Member> {
+  const m = await requireMember();
+  if (m.role !== "owner") redirect("/settings");
+  return m;
 }
 
-/** Pilot access is by invitation: only listed emails may create an agency. */
+export const signupsOpen = () => isLocal() || SITE.signupsOpen || process.env.SIGNUPS === "open";
+/** Until sign-ups are open, only listed emails may create an agency. */
 export function invited(email: string): boolean {
-  if (isLocal()) return true;
+  if (signupsOpen()) return true;
   return (process.env.PILOT_EMAILS ?? "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean).includes(email.toLowerCase());
 }

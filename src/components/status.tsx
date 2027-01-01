@@ -8,6 +8,7 @@ export function Mark({ status, size = 18 }: { status: Status; size?: number }) {
     warning: <><path d="M12 2.80 22.20 20.500H1.800z" fill="currentColor" stroke="currentColor" strokeWidth="2.40" strokeLinejoin="round" /><path d="M12 9v5M12 17.600v.1" {...sign} /></>,
     unknown: <><circle cx="12" cy="12" r="11" fill="currentColor" /><path d="M9.20 9.400c.2-1.70 1.30-2.60 2.90-2.60 1.70 0 2.90 1 2.90 2.50 0 2-2.90 2.20-2.90 4.300M12.10 17.200v.1" {...sign} /></>,
     setup: <><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="3.50 3.35" /></>,
+    paused: <><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M9.6 8.4v7.2M14.4 8.4v7.2" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></>,
     healthy: <><circle cx="12" cy="12" r="11" fill="currentColor" /><path d="m7.30 12.40 3.20 3.20 6.20-6.90" {...sign} /></>,
   }[status];
   return <svg className={`mark s-${status}`} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">{p}</svg>;

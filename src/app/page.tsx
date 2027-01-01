@@ -3,11 +3,14 @@ import { Button } from "@/components/button";
 import { Brand } from "@/components/brand";
 import { Escalation } from "@/components/escalation";
 import { Icon } from "@/components/icon";
+import { LegalLinks } from "@/components/legal";
 import { Lenses } from "@/components/lens";
 import { Reveals } from "@/components/reveal";
 import { NotePreview, Pile, Stage } from "@/components/stage";
-import { Tick } from "@/components/status";
+import { Mark, Tick } from "@/components/status";
 import { Watches } from "@/components/watches";
+import { EXTRA_NUMBER_USD, money, PLANS, TRIAL_DAYS, YEAR_MONTHS, type PlanId } from "@/lib/plans";
+import { SITE } from "@/lib/site";
 
 const READ = ["Account and number health", "Quality rating and messaging limit", "Template names and status", "How many messages were sent and delivered", "Meta’s ban and restriction notices"];
 const NEVER = ["Message text or media", "Your clients’ customers’ phone numbers", "Any token that can send a message"];
@@ -17,22 +20,24 @@ const STEPS: [string, string][] = [
   ["You paste four values.", "App ID, app secret, token and account ID. The token and secret are encrypted when saved and never shown again."],
 ];
 const CHECKS = ["Token valid", "Health read", "Notice received from Meta", "Test alert delivered"];
-const PLANS = [
-  { name: "Free", price: "$0", alt: "", numbers: "1 number", yes: ["Telegram and email alerts", "1 seat"], no: ["Backup contact and escalation", "Monthly client reports*", "Alerts to n8n or Make*"] },
-  { name: "Solo", price: "$19", alt: "or ₹1,499", numbers: "5 numbers", yes: ["Telegram and email alerts", "1 seat", "Backup contact and escalation", "Monthly client reports*", "Alerts to n8n or Make*"], no: [] },
-  { name: "Agency", price: "$49", alt: "or ₹3,999", numbers: "25 numbers", yes: ["Telegram and email alerts", "3 seats", "Backup contact and escalation", "Monthly client reports, with your logo*", "Alerts to n8n or Make*"], no: [] },
-];
+const INCLUDES: Record<PlanId, { yes: string[]; no: string[] }> = {
+  free: { yes: ["Telegram and email alerts", "Your AI tools", "1 seat"], no: ["Backup contact and escalation", "Monthly client reports", "Webhooks for n8n and Make"] },
+  solo: { yes: ["Telegram and email alerts", "Your AI tools", "1 seat", "Backup contact and escalation", "Monthly client reports", "Webhooks for n8n and Make"], no: [] },
+  agency: { yes: ["Telegram and email alerts", "Your AI tools", "3 seats", "Backup contact and escalation", "Monthly client reports, with your logo", "Webhooks for n8n and Make"], no: [] },
+};
 const FAQ: [string, string][] = [
   ["Will this touch my client’s live bot?", "No. The monitor is a separate app with its own token. The live app, its webhooks and its messages carry on exactly as they are."],
   ["Can it tell me before a ban happens?", "When Meta schedules a ban it sends a notice with a date, and we pass that on as it arrives. If Meta disables an account without warning, you hear about it when it happens."],
   ["What if WABA Watch can’t see the account?", "It turns grey and says Unknown. A number is only green when a recent check proved it is healthy."],
   ["Will it wake me for small things?", "No. Critical problems alert at any hour. Warnings alert once. Minor changes wait for the 9:00 digest in your time zone."],
+  ["Do I need a card to try it?", `No. The first ${TRIAL_DAYS} days include everything in the Agency plan. After that you move to the Free plan unless you choose another one.`],
   ["What happens when I disconnect a client?", "The stored token and secret are erased at once, together with that account’s history. The client’s own messaging is not affected."],
 ];
 
 export default function Home() {
-  const contact = process.env.NEXT_PUBLIC_CONTACT_EMAIL;
-  const pilot = contact && <a className="more" href={`mailto:${contact}?subject=WABA%20Watch%20pilot`}>Ask for a pilot place<Icon name="chevron" size={16} /></a>;
+  const contact = SITE.contactEmail, open = SITE.signupsOpen;
+  const start = open && <Link className="more" href="/sign-in">Start free<Icon name="chevron" size={16} /></Link>;
+  const pilot = start || contact && <a className="more" href={`mailto:${contact}?subject=WABA%20Watch%20pilot`}>Ask for a pilot place<Icon name="chevron" size={16} /></a>;
   return <div className="landing"><Reveals /><Lenses />
     <header className="top glass" data-lens="8"><Brand /><nav aria-label="Sections"><a href="#alerts">Alerts</a><a href="#watches">What it watches</a><a href="#privacy">Privacy</a><a href="#prices">Prices</a></nav><div className="top-end"><Link href="/sign-in">Sign in</Link><Button size="sm" variant="primary" label="Try the demo" href="/demo" /></div></header>
     <main id="main">
@@ -58,15 +63,19 @@ export default function Home() {
         <div className="setup" data-reveal=""><ol>{STEPS.map(([t, d]) => <li key={t}><p><b>{t}</b> {d}</p></li>)}</ol>
           <div className="setup-end"><p className="group-title">It only says connected when</p><ul className="inset lines">{CHECKS.map((c) => <li key={c}><Tick state="passed" />{c}</li>)}</ul></div></div></section>
 
-      <section className="cols band" id="prices"><h2 className="say" data-reveal=""><b>Planned prices.</b> WABA&nbsp;Watch is in a private pilot, by invitation. These are the plans it will launch with.</h2>
-        <div className="plans" data-reveal="">{PLANS.map((p) => <article key={p.name}><h3>{p.name}</h3><p className="plan-n">{p.numbers}</p><p className="price num"><b>{p.price}</b><span>a month{p.alt && ` ${p.alt}`}</span></p>
-          <ul>{p.yes.map((x) => <li key={x}><Icon name="check" size={16} />{x}</li>)}{p.no.map((x) => <li key={x} className="off"><Icon name="minus" size={16} /><span><span className="sr">Not included: </span>{x}</span></li>)}</ul></article>)}</div>
-        <p className="foot-note">* Comes after the pilot. Extra numbers on Solo and Agency are $2 each a month.</p></section>
+      <section className="cols band" id="tools"><h2 className="say" data-reveal=""><b>Fits the tools you already use.</b> Ask Claude, Cursor or VS&nbsp;Code which clients need you, or send every alert to n8n or Make.</h2>
+        <div className="feature plainly" data-reveal=""><div className="feature-say"><h3>One command to connect.</h3><p>Setup steps for each tool are in the app, with your key already filled in. Your AI tool never sees a Meta token.</p></div>
+          <div className="ask-card"><p className="ask-q">Which of my clients need me right now?</p><div className="ask-a"><p><Mark status="critical" /><span><b>Bloom Dental.</b> Meta will disable the account in 6 days. Start the appeal today.</span></p><p><Mark status="unknown" /><span><b>Nila Interiors.</b> We can&rsquo;t see it. The token needs replacing.</span></p><p><Mark status="healthy" /><span>The other three are healthy.</span></p></div></div></div></section>
+
+      <section className="cols band" id="prices"><h2 className="say" data-reveal="">{open ? <><b>Try everything for {TRIAL_DAYS} days.</b> No card needed. Then stay on Free or pick a plan.</> : <><b>Planned prices.</b> WABA&nbsp;Watch is in a private pilot, by invitation. These are the plans it will launch with.</>}</h2>
+        <div className="plans" data-reveal="">{Object.values(PLANS).map((p) => <article key={p.id}><h3>{p.name}</h3><p className="plan-n">{p.numbers} number{p.numbers === 1 ? "" : "s"}</p><p className="price num"><b>{money(p.usd, "USD")}</b><span>a month{p.usd > 0 && ` or ${money(p.inr, "INR")} in India`}</span></p>
+          <ul>{INCLUDES[p.id].yes.map((x) => <li key={x}><Icon name="check" size={16} />{x}</li>)}{INCLUDES[p.id].no.map((x) => <li key={x} className="off"><Icon name="minus" size={16} /><span><span className="sr">Not included: </span>{x}</span></li>)}</ul></article>)}</div>
+        <p className="foot-note">Pay yearly and get {12 - YEAR_MONTHS} months free. Extra numbers on Solo and Agency are {money(EXTRA_NUMBER_USD, "USD")} each a month. Tax may be added at checkout.</p></section>
 
       <section className="cols band faq"><h2 className="say"><b>Fair questions.</b></h2><div>{FAQ.map(([q, a]) => <details key={q} name="faq"><summary>{q}<Icon name="plus" size={18} /></summary><p>{a}</p></details>)}</div></section>
 
       <section className="closing"><h2>Break a client&rsquo;s number.<br />It&rsquo;s only a demo.</h2><div className="cta"><Button size="lg" variant="primary" label="Try the demo" href="/demo" />{pilot}</div></section>
     </main>
-    <footer className="site-foot"><div className="cols"><p>WABA Watch is independent and not affiliated with Meta or WhatsApp.</p><nav aria-label="Footer"><Link href="/demo">Demo</Link><Link href="/sign-in">Sign in</Link><Link href="/privacy">Privacy</Link></nav></div></footer>
+    <footer className="site-foot"><div className="cols"><p>WABA Watch is independent and not affiliated with Meta or WhatsApp.</p><nav aria-label="Footer"><Link href="/demo">Demo</Link><Link href="/sign-in">Sign in</Link><LegalLinks /></nav></div></footer>
   </div>;
 }
