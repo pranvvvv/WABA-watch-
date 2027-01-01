@@ -7,6 +7,7 @@ import { getCtx } from "./ctx";
 import { allow } from "./limit";
 import { createClient, muteClient, resendAgreement } from "./ops";
 import { getClient, getIncident, listClients, listIncidents } from "./queries";
+import { challenge } from "./oauth";
 import { memberOf, type Member } from "./session";
 
 /** The current revision has no handshake. The older ones start with `initialize`. Both work without a session here. */
@@ -62,11 +63,11 @@ export async function handleMcp(req: Request): Promise<Response> {
   const fail = (rid: unknown, code: number, message: string, status = 200, data?: unknown) => json({ jsonrpc: "2.0", ...(rid !== undefined ? { id: rid } : {}), error: { code, message, ...(data ? { data } : {}) } }, status);
   if (Number(req.headers.get("content-length") ?? 0) > 100_000) return fail(undefined, -32600, "Request too large", 413);
 
-  const key = /^Bearer (ww_[A-Za-z0-9_-]{20,})$/.exec(req.headers.get("authorization") ?? "")?.[1];
+  const key = /^Bearer (wwa?_[A-Za-z0-9_-]{20,})$/i.exec(req.headers.get("authorization") ?? "")?.[1];
   const { db } = await getCtx();
-  const [k] = key ? await db.q<any>("select id, user_id, can_write, last_used_at from api_keys where key_hash=$1", [sha256(key)]) : [];
+  const [k] = key ? await db.q<any>("select id, user_id, can_write, last_used_at from api_keys where key_hash=$1 and (expires_at is null or expires_at > now())", [sha256(key)]) : [];
   const m = k ? await memberOf(db, k.user_id) : null;
-  if (!m) return fail(undefined, -32001, "Send a WABA Watch key as Authorization: Bearer. Make one under Settings, AI tools.", 401);
+  if (!m) return json({ jsonrpc: "2.0", error: { code: -32001, message: "Sign in to WABA Watch to use this, or send a key as Authorization: Bearer. Keys are made under Settings, AI tools." } }, 401, { "WWW-Authenticate": challenge(!!req.headers.get("authorization")) });
   if (m.locked) return fail(undefined, -32001, "Your agency's plan has no seat for you right now.", 403);
   if (!(await allow(db, `mcp:${k.id}`, 120, 60))) return fail(undefined, -32000, "Too many requests. Wait a minute.", 429);
   if (!k.last_used_at || Date.now() - k.last_used_at.getTime() > 60_000) await db.q("update api_keys set last_used_at=now() where id=$1", [k.id]);
@@ -90,7 +91,7 @@ export async function handleMcp(req: Request): Promise<Response> {
     case "tools/list": return ok({ tools: tools.map(describe), ...(modern ? { ttlMs: 300_000, cacheScope: "private" } : {}) });
     case "tools/call": {
       const t = tools.find((x) => x.name === b.params?.name);
-      if (!t) return fail(b.id, -32602, TOOLS.some((x) => x.name === b.params?.name) ? "This key can only read. Make one that may also change things under Settings, AI tools." : "Unknown tool");
+      if (!t) return fail(b.id, -32602, TOOLS.some((x) => x.name === b.params?.name) ? "This connection can only read. Connect again and allow changes, or make a key that may change things under Settings, AI tools." : "Unknown tool");
       try {
         const out = JSON.parse(JSON.stringify(await t.run(m, b.params.arguments ?? {})));
         return ok({ content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out });

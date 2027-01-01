@@ -20,4 +20,4 @@ export async function middleware(req: NextRequest) {
   if (!data.user && req.method === "GET" && !/^\/(api|sign-in|welcome|locked)/.test(pathname)) return NextResponse.redirect(new URL(`/sign-in?next=${encodeURIComponent(pathname + search)}`, req.url));
   return res;
 }
-export const config = { matcher: ["/clients/:path*", "/incidents/:path*", "/settings/:path*", "/connect/:path*", "/reports/:path*", "/setup", "/locked", "/welcome", "/sign-in", "/api/((?!cron).*)"] };
+export const config = { matcher: ["/clients/:path*", "/incidents/:path*", "/settings/:path*", "/connect/:path*", "/reports/:path*", "/setup", "/services", "/locked", "/welcome", "/sign-in", "/api/((?!cron).*)"] };

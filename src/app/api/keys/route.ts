@@ -6,7 +6,7 @@ import { audit, noticeOwners } from "@/lib/server/ops";
 /** The key is shown once. We keep only its hash. */
 export const POST = route(async ({ m, body }) => {
   const name = text(body, "name", "Name", 60), db = await getDb();
-  const [{ n }] = await db.q<{ n: number }>("select count(*)::int n from api_keys where agency_id=$1 and user_id=$2", [m.agencyId, m.userId]);
+  const [{ n }] = await db.q<{ n: number }>("select count(*)::int n from api_keys where agency_id=$1 and user_id=$2 and client_id is null", [m.agencyId, m.userId]);
   if (n >= 10) throw new ApiError(409, "too_many_keys", "You already have 10 keys.", "Delete one you no longer use.");
   const key = `ww_${randomToken(32)}`;
   await db.tx(async (q) => {

@@ -40,6 +40,8 @@ To try the Cloudflare build on your own computer: `npm run cf:preview`.
 | `src/lib/plans.ts` | Plans, prices and limits |
 | `src/lib/setup.ts` | The setup list and the guide for Meta |
 | `src/lib/server/mcp.ts` | The server for AI tools, at `/mcp` |
+| `src/lib/server/oauth.ts` | Sign-in for AI apps such as Claude and ChatGPT |
+| `src/lib/server/services.ts` | The live check of every service, at `/services` |
 | `src/lib/meta` | Calls to Meta's Graph API |
 | `src/lib/dev` | The pretend Meta and the sample agency |
 | `src/app` | Pages and API routes |

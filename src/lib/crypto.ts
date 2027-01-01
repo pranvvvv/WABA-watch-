@@ -25,5 +25,7 @@ export function redact(s: string): string {
     .replace(/\d{5,}\|[A-Za-z0-9_-]+/g, "[redacted]")
     .replace(/EAA[A-Za-z0-9]{8,}/g, "[redacted]")
     .replace(/(access_token|input_token|appsecret_proof|verify_token|client_secret|bot)([=:/]\s*"?)[^&\s"/]+/gi, "$1$2[redacted]")
+    .replace(/\b\d{5,}:[\w-]{12,}/g, "[redacted]")
+    .replace(/\bww[ar]?_[\w.-]{20,}/g, "[redacted]")
     .replace(/sha256=[a-f0-9]+/gi, "sha256=[redacted]");
 }

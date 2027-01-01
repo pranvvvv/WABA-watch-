@@ -261,5 +261,8 @@ async function cleanup(ctx: Ctx) {
   await ctx.db.q("delete from telegram_codes where expires_at < $1", [now]);
   await ctx.db.q("delete from invites where expires_at < $1", [now]);
   await ctx.db.q("delete from mails where created_at < $1", [plus(now, -90 * DAY)]);
+  await ctx.db.q("delete from oauth_codes where expires_at < $1", [plus(now, -DAY)]);
+  await ctx.db.q("delete from api_keys where client_id is not null and rotated_at < $1", [plus(now, -60 * DAY)]);
+  await ctx.db.q("delete from oauth_clients where used_at is null and created_at < $1", [plus(now, -90 * DAY)]);
   await ctx.db.q("delete from rate_limits where slot < $1", [Math.floor(now.getTime() / 1000) - 90_000]);
 }

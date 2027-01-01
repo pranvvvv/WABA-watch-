@@ -15,7 +15,7 @@ const NEXT = "ww_next";
 
 export async function signInAction(_: FormState, f: FormData): Promise<FormState> {
   if (mode() === "unconfigured") return { error: "This site isn't connected to a database yet. Try the demo instead." };
-  if (isLocal()) { await signInLocal(await ensureLocalSeed()); redirect("/clients"); }
+  if (isLocal()) { await signInLocal(await ensureLocalSeed()); redirect(safeNext(f.get("next"))); }
   const email = String(f.get("email") ?? "").trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter your email address, for example name@agency.com." };
   const db = await getDb(), ip = clientIp(await headers());

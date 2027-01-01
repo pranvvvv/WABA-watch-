@@ -61,7 +61,7 @@ export async function setupItems(q: Q, m: Member): Promise<SetupItem[]> {
     item("quiet", "Set quiet hours", "Warnings wait until morning. Critical alerts always come through.", r.quiet, "/settings#agency", "Set hours", true),
     item("team", "Invite your team", m.plan.seats > 1 ? `Your plan has ${m.plan.seats} seats. Viewers can look but not change anything.` : "More seats come with the Agency plan.", r.team > 1, m.plan.seats > 1 ? "/settings/team" : "/settings/billing", m.plan.seats > 1 ? "Invite" : "See plans", true),
     item("webhook", "Send alerts to n8n or Make", m.plan.webhook ? "Paste a webhook address and every alert goes there too." : "Comes with the Solo and Agency plans.", r.hook, m.plan.webhook ? "/settings/tools#webhook" : "/settings/billing", m.plan.webhook ? "Add a webhook" : "See plans", true),
-    item("ai", "Connect your AI tools", "Ask Claude, Cursor or VS Code which clients need you. Copy one command.", r.keys, "/settings/tools", "Get the command", true),
+    item("ai", "Connect your AI tools", "Ask Claude, ChatGPT or Cursor which clients need you. Connect by signing in.", r.keys, "/settings/tools", "Connect a tool", true),
     item("plan", "Choose a plan", "Your trial includes everything in Agency. Nothing is charged by itself.", !!r.paid, "/settings/billing", "See plans", true),
   ];
 }

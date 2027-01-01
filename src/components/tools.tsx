@@ -11,17 +11,35 @@ import { Segmented } from "./segmented";
 
 type Guide = { steps: string[]; copy: { label?: string; value: string; note?: string }[]; link?: { label: string; href: string } };
 const json = (v: unknown) => JSON.stringify(v, null, 2);
-/** One recipe for each tool. Commands checked against each tool's own documentation in December 2026. */
-function guide(tool: string, url: string, key: string): Guide {
+/** Apps that open a browser to sign in. Steps checked against each app's own documentation in January 2027. */
+function signIn(tool: string, url: string): Guide {
+  switch (tool) {
+    case "claude": return { steps: ["Open Connectors in Claude and press Add custom connector.", "Enter the name and address below. Leave the other settings as they are and press Add.", "Press Connect. A WABA Watch page opens: check it and press Connect there too.", "On a Team or Enterprise plan, an owner first adds it under Organization settings, Connectors. Then each person presses Connect."],
+      copy: [{ label: "Name", value: "WABA Watch" }, { label: "Address", value: url }], link: { label: "Open Connectors in Claude", href: "https://claude.ai/customize/connectors" } };
+    case "chatgpt": return { steps: ["In ChatGPT, open Plugins. Press the plus button, then Add custom MCP server.", "Enter the name and address below and choose OAuth if it asks how to sign in.", "Accept the warning, press Create as a plugin, and sign in on the WABA Watch page that opens.", "Start a new chat, type @ and pick WABA Watch.", "Can’t see the button? Your plan or your workspace’s owner decides whether custom servers are allowed."],
+      copy: [{ label: "Name", value: "WABA Watch" }, { label: "Address", value: url }], link: { label: "Open ChatGPT", href: "https://chatgpt.com/plugins" } };
+    case "code": return { steps: ["Open a terminal and run the first command. “--scope user” makes it work in all your projects.", "Run the second command. Your browser opens, and you press Connect.", "Run the third command. It should say that waba-watch is connected."],
+      copy: [{ label: "1. Add it", value: `claude mcp add --transport http --scope user waba-watch ${url}` }, { label: "2. Sign in", value: "claude mcp login waba-watch" }, { label: "3. Check it", value: "claude mcp list" }, { label: "To remove it later", value: "claude mcp remove --scope user waba-watch" }], link: { label: "Claude Code’s own guide", href: "https://code.claude.com/docs/en/mcp" } };
+    case "cursor": return { steps: ["Press Add to Cursor below and confirm in Cursor.", "In Cursor’s settings, under MCP, press the sign-in button next to waba-watch. Your browser opens, and you press Connect.", "If the button does nothing, paste the text below into the file ~/.cursor/mcp.json instead. On Windows that is in your user folder, under .cursor."],
+      copy: [{ label: "~/.cursor/mcp.json", value: json({ mcpServers: { "waba-watch": { url } } }) }], link: { label: "Add to Cursor", href: `cursor://anysphere.cursor-deeplink/mcp/install?name=waba-watch&config=${encodeURIComponent(btoa(JSON.stringify({ url })))}` } };
+    case "vscode": return { steps: ["Press Add to VS Code below, then Install.", "VS Code asks whether it may sign in. Allow it. Your browser opens, and you press Connect.", "Open Copilot Chat in Agent mode. The WABA Watch tools are in the tools list.", "If the button does nothing, run “MCP: Open User Configuration” from the Command Palette and paste the text below."],
+      copy: [{ label: "mcp.json", value: json({ servers: { "waba-watch": { type: "http", url } } }) }], link: { label: "Add to VS Code", href: `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name: "waba-watch", type: "http", url }))}` } };
+    case "codex": return { steps: ["Run the first command in a terminal.", "Run the second command. Your browser opens, and you press Connect.", "Start Codex and type /mcp. waba-watch should be in the list."], copy: [{ label: "1. Add it", value: `codex mcp add waba-watch --url ${url}` }, { label: "2. Sign in", value: "codex mcp login waba-watch" }] };
+    case "gemini": return { steps: ["Run the first command in a terminal.", "Start Gemini CLI and type the second one. Your browser opens, and you press Connect."], copy: [{ label: "1. Add it", value: `gemini mcp add --transport http --scope user waba-watch ${url}` }, { label: "2. Sign in, inside Gemini CLI", value: "/mcp auth waba-watch" }] };
+    default: return { steps: ["Look for “remote MCP server”, “custom connector” or “Streamable HTTP” in your app’s settings.", "Enter the address below. If it asks how to sign in, choose OAuth and leave the client ID and secret empty.", "Your browser opens, and you press Connect. If your app can’t do that, use a key instead."], copy: [{ label: "Address", value: url }] };
+  }
+}
+/** For apps and scripts that can't open a browser. */
+function withKey(tool: string, url: string, key: string): Guide {
   const bearer = `Bearer ${key}`;
   switch (tool) {
-    case "code": return { steps: ["Open a terminal and run the first command. “--scope user” makes it work in all your projects.", "Run the second command. It should say that waba-watch is connected."],
-      copy: [{ label: "Add it", value: `claude mcp add --transport http --scope user waba-watch ${url} --header "Authorization: ${bearer}"` }, { label: "Check it", value: "claude mcp list" }, { label: "Remove it", value: "claude mcp remove --scope user waba-watch" }], link: { label: "Claude Code’s own guide", href: "https://code.claude.com/docs/en/mcp" } };
-    case "claude": return { steps: ["Open Connectors in Claude, press Add, then Add custom connector.", "Enter the name and address below.", "As the sign-in method choose API key and paste only the key. Claude adds the word Bearer itself.", "On a Team or Enterprise plan, an owner adds it under Organization settings, Connectors."],
-      copy: [{ label: "Name", value: "WABA Watch" }, { label: "Address", value: url }, { label: "API key", value: key }], link: { label: "Open Connectors", href: "https://claude.ai/customize/connectors" } };
-    case "cursor": return { steps: ["Open the file ~/.cursor/mcp.json. On Windows it is in your user folder, under .cursor. Create it if it isn’t there.", "Paste this. If the file already lists other servers, add only the waba-watch part.", "Open Cursor Settings, MCP, and check that waba-watch is on."],
+    case "code": return { steps: ["Run the first command in a terminal.", "Run the second command. It should say that waba-watch is connected."], copy: [{ label: "Add it", value: `claude mcp add --transport http --scope user waba-watch ${url} --header "Authorization: ${bearer}"` }, { label: "Check it", value: "claude mcp list" }] };
+    case "claude": return { steps: ["Signing in works for everyone and is simpler. Only some organizations have this option.", "In the Add custom connector window, choose No sign-in and open Request headers.", "Add a header with the name and value below. If the window already writes Bearer in front, paste only the key."],
+      copy: [{ label: "Address", value: url }, { label: "Header name", value: "Authorization" }, { label: "Header value", value: bearer }], link: { label: "Open Connectors in Claude", href: "https://claude.ai/customize/connectors" } };
+    case "chatgpt": return { steps: ["ChatGPT can’t use a key. Choose “Sign in” above instead."], copy: [] };
+    case "cursor": return { steps: ["Open the file ~/.cursor/mcp.json. On Windows it is in your user folder, under .cursor. Create it if it isn’t there.", "Paste this. If the file already lists other servers, add only the waba-watch part.", "In Cursor’s settings, under MCP, check that waba-watch is on."],
       copy: [{ label: "~/.cursor/mcp.json", value: json({ mcpServers: { "waba-watch": { url, headers: { Authorization: bearer } } } }) }] };
-    case "vscode": return { steps: ["In VS Code, run “MCP: Open User Configuration” from the Command Palette.", "Paste this and save. Press Start above the server’s name if it doesn’t start by itself.", "Open Copilot Chat in Agent mode. The WABA Watch tools are in the tools list."],
+    case "vscode": return { steps: ["In VS Code, run “MCP: Open User Configuration” from the Command Palette.", "Paste this and save. Press Start above the server’s name if it doesn’t start by itself."],
       copy: [{ label: "mcp.json", value: json({ servers: { "waba-watch": { type: "http", url, headers: { Authorization: bearer } } } }), note: "Don’t put this in a project’s .vscode folder if that project is shared: the key would be shared too." }] };
     case "codex": return { steps: ["Open the file ~/.codex/config.toml and add these lines at the end.", "Restart Codex and type /mcp. waba-watch should be in the list."], copy: [{ label: "~/.codex/config.toml", value: `[mcp_servers.waba-watch]\nurl = "${url}"\nhttp_headers = { Authorization = "${bearer}" }` }] };
     case "gemini": return { steps: ["Run the first command in a terminal.", "Start Gemini CLI and type /mcp to check it."], copy: [{ label: "Add it", value: `gemini mcp add --transport http --scope user --header "Authorization: ${bearer}" waba-watch ${url}` }, { label: "Check it", value: "gemini mcp list" }] };
@@ -30,26 +48,28 @@ function guide(tool: string, url: string, key: string): Guide {
         { label: "Test in Windows PowerShell", value: `Invoke-RestMethod ${url} -Method Post -ContentType "application/json" -Headers @{ Authorization = "${bearer}" } -Body '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | ConvertTo-Json -Depth 8` }] };
   }
 }
-const TOOLS = [["code", "Claude Code"], ["claude", "Claude app"], ["cursor", "Cursor"], ["vscode", "VS Code"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["other", "Other"]].map(([id, label]) => ({ id, label }));
-const TRY = ["Which of my clients need me right now?", "Explain the newest incident and what I should do first.", "Walk me through connecting Bloom Dental.", "Pause alerts for Harbour Gym for 2 hours, we’re changing their templates."];
+const TOOLS = [["claude", "Claude"], ["chatgpt", "ChatGPT"], ["code", "Claude Code"], ["cursor", "Cursor"], ["vscode", "VS Code"], ["codex", "Codex"], ["gemini", "Gemini CLI"], ["other", "Other"]].map(([id, label]) => ({ id, label }));
+const TRY = ["Which of my clients need me right now?", "Explain the newest incident and what I should do first.", "Walk me through connecting a new client.", "Pause alerts for one client for 2 hours, we’re changing their templates."];
 
-export function Keys({ url, keys }: { url: string; keys: { id: string; name: string; hint: string; write: boolean; person: string; used: string | null }[] }) {
-  const r = useRouter(); const [name, setName] = useState(""), [write, setWrite] = useState(false), [key, setKey] = useState<string | null>(null), [busy, setBusy] = useState(""), [p, setP] = useState<Problem | null>(null), [tool, setTool] = useState("code");
-  const g = guide(tool, url, key ?? "YOUR_KEY");
+export function Keys({ url, keys }: { url: string; keys: { id: string; name: string; hint: string; write: boolean; app: boolean; person: string; used: string | null }[] }) {
+  const r = useRouter(); const [name, setName] = useState(""), [write, setWrite] = useState(false), [key, setKey] = useState<string | null>(null), [busy, setBusy] = useState(""), [p, setP] = useState<Problem | null>(null), [tool, setTool] = useState("claude"), [how, setHow] = useState("sign-in");
+  const byKey = how === "key", g = byKey ? withKey(tool, url, key ?? "YOUR_KEY") : signIn(tool, url);
   return <><p className="lede">Your AI tool can look up clients, read incidents, walk you through a connection and, if you allow it, acknowledge alerts. It never sees a Meta token or app secret.</p>
     {p && <div className="gap"><Banner status="error" title={p.message} description={p.fix} /></div>}
-    <h3 className="step-title">1. Make a key</h3>
-    <form className="form panel" onSubmit={async (e) => { e.preventDefault(); setBusy("add"); setP(null); const x = await api("/api/keys", "POST", { name, write }); setP(x.problem ?? null); if (x.data) { setKey(x.data.key); setName(""); } setBusy(""); r.refresh(); }}>
-      <TextInput label="Name" placeholder="Claude on my laptop" value={name} onChange={setName} isRequired /><Switch label="May make changes" description="Add clients, acknowledge incidents and pause alerts. Leave it off to only read." value={write} onChange={setWrite} />
-      <div><Button type="submit" variant={key ? "secondary" : "primary"} label="Make key" isLoading={busy === "add"} /></div>
-      {key && <Banner status="success" title="Copy your key now" description="We keep only a fingerprint of it, so it can’t be shown again. The commands below already contain it." />}{key && <Snippet label="Your key" value={key} />}</form>
-    <h3 className="step-title">2. Connect your tool</h3>
+    <h3 className="step-title">1. Pick your tool</h3>
     <div className="seg-scroll"><Segmented label="Tool" value={tool} onChange={setTool} options={TOOLS} /></div>
-    <div className="panel stack recipe"><ol className="guide">{g.steps.map((s) => <li key={s}>{s}</li>)}</ol>{g.copy.map((c) => <Snippet key={`${tool}${c.label}`} {...c} />)}
-      {!key && <p className="quiet small">Replace YOUR_KEY with your key. If you make a key above first, it is filled in for you.</p>}{g.link && <div><Button size="sm" label={g.link.label} href={g.link.href} target="_blank" rel="noreferrer" /></div>}</div>
+    <h3 className="step-title">2. Connect it</h3>
+    <Segmented label="How to connect" value={how} onChange={setHow} options={[{ id: "sign-in", label: "Sign in" }, { id: "key", label: "Use a key" }]} />
+    {byKey && tool !== "chatgpt" && <form className="form panel top-gap" onSubmit={async (e) => { e.preventDefault(); setBusy("add"); setP(null); const x = await api("/api/keys", "POST", { name, write }); setP(x.problem ?? null); if (x.data) { setKey(x.data.key); setName(""); } setBusy(""); r.refresh(); }}>
+      <p className="quiet small">A key is for tools and scripts that can’t open a browser. Anyone who has it can use it, so treat it like a password.</p>
+      <TextInput label="Name" placeholder="Script on my laptop" value={name} onChange={setName} isRequired /><Switch label="May make changes" description="Add clients, acknowledge incidents and pause alerts. Leave it off to only read." value={write} onChange={setWrite} />
+      <div><Button type="submit" variant={key ? "secondary" : "primary"} label="Make key" isLoading={busy === "add"} /></div>
+      {key && <Banner status="success" title="Copy your key now" description="We keep only a fingerprint of it, so it can’t be shown again. The steps below already contain it." />}{key && <Snippet label="Your key" value={key} />}</form>}
+    <div className="panel stack recipe"><ol className="guide">{g.steps.map((s) => <li key={s}>{s}</li>)}</ol>{g.link && <div><Button size="sm" variant={byKey ? "secondary" : "primary"} label={g.link.label} href={g.link.href} {...(g.link.href.startsWith("https:") ? { target: "_blank", rel: "noreferrer" } : {})} /></div>}{g.copy.map((c) => <Snippet key={`${how}${tool}${c.label}`} {...c} />)}
+      {byKey && !key && g.copy.length > 0 && <p className="quiet small">Replace YOUR_KEY with your key. If you make a key above first, it is filled in for you.</p>}</div>
     <h3 className="step-title">3. Ask it something</h3><ul className="inset">{TRY.map((t) => <li key={t} className="row"><span>{t}</span></li>)}</ul>
-    {keys.length > 0 && <><h3 className="step-title">Keys in use</h3><ul className="inset">{keys.map((k) => <li key={k.id} className="row"><span><strong>{k.name}</strong><br /><span className="quiet small">Ends in {k.hint}. {k.write ? "Can make changes" : "Can only read"}. Made by {k.person}. {k.used ? `Used ${k.used}` : "Not used yet"}</span></span>
-      <Button size="sm" variant="destructive" label="Delete" isLoading={busy === k.id} onClick={async () => { setBusy(k.id); const x = await api(`/api/keys/${k.id}`, "DELETE"); setP(x.problem ?? null); setBusy(""); r.refresh(); }} /></li>)}</ul><p className="foot-note">A deleted key stops working at once. A key also stops when the person who made it leaves the team.</p></>}</>;
+    {keys.length > 0 && <><h3 className="step-title">Connected apps and keys</h3><ul className="inset">{keys.map((k) => <li key={k.id} className="row"><span><strong>{k.name}</strong><br /><span className="quiet small">{k.app ? "Signed in" : `Key ending in ${k.hint}`}. {k.write ? "Can make changes" : "Can only read"}. Added by {k.person}. {k.used ? `Used ${k.used}` : "Not used yet"}</span></span>
+      <Button size="sm" variant="destructive" label={k.app ? "Disconnect" : "Delete"} isLoading={busy === k.id} onClick={async () => { setBusy(k.id); const x = await api(`/api/keys/${k.id}`, "DELETE"); setP(x.problem ?? null); setBusy(""); r.refresh(); }} /></li>)}</ul><p className="foot-note">A removed app or key stops working at once. They also stop when the person who added them leaves the team. An app that isn’t used for 60 days is signed out.</p></>}</>;
 }
 
 const SAMPLE = json({ id: "3f0c…", type: "incident.opened", created_at: "2026-12-29T09:14:00.000Z", text: "The whole alert as text", incident: { id: "9b1e…", rule: "ban_scheduled", severity: "critical", state: "open", client: "Bloom Dental", number: "+44 20 7946 0123", summary: "What broke", effect: "What still works", next_step: "What to do now", deadline_at: null, url: "https://…" } });
